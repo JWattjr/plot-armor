@@ -4,32 +4,44 @@
   "rpc": "https://studio.genlayer.com/api",
   "contracts": {
     "TheoryBoard": {
-      "address": null,
+      "address": "0x13e88FA5D5C80CB90ebFeaB3A4C936cA448A7Ca1",
       "source": "theory_board.py",
       "sourceSha256": "1c3cd14504222267b5dbea1606b8a209be2979d4776a0820037e5b93cdbb8dc4",
-      "role": "Judgment: compile and freeze a falsifiable theory and dated episode range."
+      "role": "Judgment: compile and freeze falsifiable theories and dated episode ranges."
     },
     "TheoryResolver": {
-      "address": null,
+      "address": "0x6Db022437eB0F7977dB71a58A5BFE64927dD58fd",
       "source": "theory_resolver.py",
       "sourceSha256": "53d2dead1ec9df21c2d66b4e3f5395a7f5b18ba0fdd6906197196e1e99eae0af",
-      "role": "Judgment: resolve one episode summary per transaction."
+      "role": "Judgment: resolve one fixed episode summary per transaction."
     },
     "TheoryPools": {
-      "address": null,
+      "address": "0xF504Ff5ca5e39936dE66734A6638039e742B0CF9",
       "source": "theory_pools.py",
       "sourceSha256": "6b11c351bdbcac8633fc2f0125187d9a62ebe5af9e2daaaec75c4487c0826a81",
-      "role": "Deterministic BELIEVE/DOUBT parimutuel stakes, refunds and verified native claims."
+      "role": "Deterministic BELIEVE/DOUBT pools, refunds, and verified native claims."
     },
     "TheoristRecord": {
-      "address": null,
+      "address": "0xFaE3a6aFe1F9558028f9406d392Ae5B79E348D15",
       "source": "theorist_record.py",
       "sourceSha256": "bb317f0c62904c6f6f9e53f1096a79cafdd9d3a986c499ea753eee61b1fb9b22",
-      "role": "Deterministic called-it-first leaderboard from finalized results."
+      "role": "Deterministic called-it-first points from finalized results."
     }
   },
-  "transactions": {},
-  "receiptFiles": {},
+  "transactions": {
+    "deploy-TheoryBoard": "0xd1cc806422454d70f31902c0dedb2216ff53b55407d81fb78e5048eee7154034",
+    "deploy-TheoryResolver": "0x6c7a2cd8911ca0753a8abf6ffc328042b43591ecf210885a78fb8c373b4cd6b2",
+    "deploy-TheoryPools": "0xd0ff3be50b4c014f1b361f948258b2cb5c80a5dd4002c97e838a0b3bff8403ab",
+    "deploy-TheoristRecord": "0xd234806a2af3794ef5bbe3931323e77fe8d422498c30c3a7c40ab83c16602ad9",
+    "compile-jon-parentage": "0x1e44b71c445bdf514910cd2cdd451da81366948a3404ddfdfc5ceb08a0178003"
+  },
+  "receiptFiles": {
+    "deploy-TheoryBoard": "deploy/receipts/theories-deploy-TheoryBoard.json",
+    "deploy-TheoryResolver": "deploy/receipts/theories-deploy-TheoryResolver.json",
+    "deploy-TheoryPools": "deploy/receipts/theories-deploy-TheoryPools.json",
+    "deploy-TheoristRecord": "deploy/receipts/theories-deploy-TheoristRecord.json",
+    "compile-jon-parentage": "deploy/receipts/theories-compile-jon-parentage.json"
+  },
   "cases": [
     {
       "id": "jon-parentage",
@@ -73,11 +85,17 @@
           "amountWei": "100"
         }
       ],
-      "status": "NOT_RUN",
+      "status": "FAILED",
       "timeline": [],
       "proofLinks": [],
       "expectedTerminal": "CONFIRMED",
-      "cardTitle": "Jon Snow’s lineage"
+      "cardTitle": "Jon Snow’s lineage",
+      "failure": {
+        "stage": "compile",
+        "hash": "0x1e44b71c445bdf514910cd2cdd451da81366948a3404ddfdfc5ceb08a0178003",
+        "result": "MAJORITY_DISAGREE",
+        "reason": "Finalized compile returned MAJORITY_DISAGREE: the Wikipedia revision stores OriginalAirDate as {{Start date|2016|4|24}}, but TheoryBoard.air_timestamp only accepts literal date strings, so no dated episode rows were selected. No theory was created; the case was not retried."
+      }
     },
     {
       "id": "hound-cleganebowl",
@@ -237,11 +255,41 @@
     "voidRefund": "test-only until a real theory reaches its expiry or evidence deadline; never manufacture VOID",
     "liveSettlement": "pending until the episode airs and the 48-hour evidence delay passes",
     "historicalReplays": "owner-only, labeled historical replay, excluded from live user competition",
-    "maxDemoDepositsWei": "1000"
+    "maxDemoDepositsWei": "1000",
+    "theoryCompilation": "Blocked: the deployed TheoryBoard date parser does not handle common Wikipedia Start date templates; first compile finalized MAJORITY_DISAGREE. No retry was sent."
   },
-  "transactionStates": {},
-  "caseRuns": {},
+  "transactionStates": {
+    "deploy-TheoryBoard": "FINALIZED_SUCCESS",
+    "deploy-TheoryResolver": "FINALIZED_SUCCESS",
+    "deploy-TheoryPools": "FINALIZED_SUCCESS",
+    "deploy-TheoristRecord": "FINALIZED_SUCCESS",
+    "compile-jon-parentage": "FINALIZED_ERROR"
+  },
+  "caseRuns": {
+    "jon-parentage": {
+      "status": "FAILED",
+      "startedAt": "2026-12-03T17:29:18.620611+00:00",
+      "failedAt": "2026-12-03",
+      "failedTransaction": "compile-jon-parentage",
+      "failedHash": "0x1e44b71c445bdf514910cd2cdd451da81366948a3404ddfdfc5ceb08a0178003",
+      "result": "MAJORITY_DISAGREE",
+      "reason": "Finalized compile returned MAJORITY_DISAGREE: the Wikipedia revision stores OriginalAirDate as {{Start date|2016|4|24}}, but TheoryBoard.air_timestamp only accepts literal date strings, so no dated episode rows were selected. No theory was created; the case was not retried."
+    }
+  },
   "deposits": {},
-  "failedTransactions": {},
-  "sourceCommit": null
+  "failedTransactions": {
+    "compile-jon-parentage": {
+      "hash": "0x1e44b71c445bdf514910cd2cdd451da81366948a3404ddfdfc5ceb08a0178003",
+      "state": "FINALIZED_ERROR",
+      "result": "MAJORITY_DISAGREE",
+      "reason": "Finalized compile returned MAJORITY_DISAGREE: the Wikipedia revision stores OriginalAirDate as {{Start date|2016|4|24}}, but TheoryBoard.air_timestamp only accepts literal date strings, so no dated episode rows were selected. No theory was created; the case was not retried."
+    }
+  },
+  "sourceCommit": "4019196d3315584829799076402cecc2353c57d0",
+  "network": {
+    "name": "StudioNet",
+    "chainId": 61999,
+    "rpc": "https://studio.genlayer.com/api"
+  },
+  "compileBlockedReason": "Compilation is paused: the deployed TheoryBoard could not parse the Wikipedia Start date template in its first historical compile. No theory or stake was created; do not submit until this parser issue is fixed and redeployed."
 }

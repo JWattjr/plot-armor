@@ -5,9 +5,20 @@ Contract source commit: bcc54890e5bdedc6274245aacc935f7114012089. Recorded marke
 
 ## Fan Theories v1 milestone (2026-12-03)
 
-The new four-contract source package, app section, verified-fee adapter, replay runner, read-only verifier, tutorial, 90-second demo script, and Portal draft are prepared. Local code checks pass; the read-only chain verifier reports blocked because Fan Theories is not deployed. The proof manifest has no new deployed addresses or transaction hashes and records 0 deposits used. The existing four Plot Armor contracts have not been modified or redeployed. The replay plan totals 500 wei, below its 1,000-wei cap.
+The new four-contract source package, app section, fee adapter, resumable runner, read-only verifier, tutorial, 90-second demo script, and Portal draft are prepared. All four Fan Theories contracts deployed and passed initialized-state reads. The existing Plot Armor contracts were not modified or redeployed. The Fan Theories milestone is **incomplete**: the first historical compile finalized with `MAJORITY_DISAGREE`, and no theory, stake, or payout was created. The Portal draft has not been submitted.
 
-The new signer preflight found the primary release wallet already funded, but the separate late-believer signer is empty. StudioNet estimates a 788,520,000,011,000-wei normal fee budget and a 7,885,200,000,033,000-wei judgment budget after the required ten-times multiplier. The authorized 1,000-wei funding transfer cannot cover those fees. No Fan Theories transaction has been submitted while this funding gap remains. The Portal draft has not been submitted.
+The compile failed because the deployed `TheoryBoard` date parser does not recognize Wikipedia's common `{{Start date|2016|4|24}}` template. It returned no dated episode rows for the pinned Game of Thrones season 6 article, so the runner stopped after saving the failure. This parser is shared by historical and live compilation; compilation is paused pending a corrected contract version. The failed case was not retried. No other cases were run and no deposits were used. The planned deposits total 500 wei, within the 1,000-wei cap.
+
+| New contract | StudioNet address | Deployment transaction |
+|---|---|---|
+| TheoryBoard | [0x13e88FA5D5C80CB90ebFeaB3A4C936cA448A7Ca1](https://explorer-studio.genlayer.com/address/0x13e88FA5D5C80CB90ebFeaB3A4C936cA448A7Ca1) | [0xd1cc806422454d70f31902c0dedb2216ff53b55407d81fb78e5048eee7154034](https://explorer-studio.genlayer.com/tx/0xd1cc806422454d70f31902c0dedb2216ff53b55407d81fb78e5048eee7154034) |
+| TheoryResolver | [0x6Db022437eB0F7977dB71a58A5BFE64927dD58fd](https://explorer-studio.genlayer.com/address/0x6Db022437eB0F7977dB71a58A5BFE64927dD58fd) | [0x6c7a2cd8911ca0753a8abf6ffc328042b43591ecf210885a78fb8c373b4cd6b2](https://explorer-studio.genlayer.com/tx/0x6c7a2cd8911ca0753a8abf6ffc328042b43591ecf210885a78fb8c373b4cd6b2) |
+| TheoryPools | [0xF504Ff5ca5e39936dE66734A6638039e742B0CF9](https://explorer-studio.genlayer.com/address/0xF504Ff5ca5e39936dE66734A6638039e742B0CF9) | [0xd0ff3be50b4c014f1b361f948258b2cb5c80a5dd4002c97e838a0b3bff8403ab](https://explorer-studio.genlayer.com/tx/0xd0ff3be50b4c014f1b361f948258b2cb5c80a5dd4002c97e838a0b3bff8403ab) |
+| TheoristRecord | [0xFaE3a6aFe1F9558028f9406d392Ae5B79E348D15](https://explorer-studio.genlayer.com/address/0xFaE3a6aFe1F9558028f9406d392Ae5B79E348D15) | [0xd234806a2af3794ef5bbe3931323e77fe8d422498c30c3a7c40ab83c16602ad9](https://explorer-studio.genlayer.com/tx/0xd234806a2af3794ef5bbe3931323e77fe8d422498c30c3a7c40ab83c16602ad9) |
+
+The failed compile receipt is [0x1e44b71c445bdf514910cd2cdd451da81366948a3404ddfdfc5ceb08a0178003](https://explorer-studio.genlayer.com/tx/0x1e44b71c445bdf514910cd2cdd451da81366948a3404ddfdfc5ceb08a0178003). A post-failure read returned `TheoryBoard.get_ids = []` and `TheoryPools.get_cap = {cap: 1000, deposited: 0, reserved: 0}`.
+
+The final link audit passed **82/82 URLs** using a browser user agent: 12 contract addresses (all Explorer API records returned `CONTRACT`), 50 transaction links (all Explorer API records were present), and 20 other URLs (all HTTP 200). Full results are in `docs/link-audit.json`.
 
 The official ABC schedule lists Scrubs “My Wonderful Life” for 9 December 2026; the app will show “settles after 12 December 2026.” [Official ABC schedule](https://abc.com/news/991c57c5-6bf2-40ee-bcca-62ee975adbaa/category/1138628). Historical VOID/refund is a replay test; no live VOID is manufactured.
 
@@ -114,11 +125,11 @@ The 11 wei PAID example belongs to previous [pool 0xc5f81c02035Baf552bb55b93e3b6
 
 ## Honest limits
 
-VOID/refund is test-only: no natural VOID was manufactured. The War markets' 25 October and 1 November 2026 eligibility dates have passed; the 3 December read returned empty resolver and pool records, and this update did not settle them. No existing contract was changed or redeployed. The Fan Theories contracts have not been deployed, so this milestone is not complete. The Portal draft has not been submitted.
+VOID/refund is test-only: no natural VOID was manufactured. The War markets' 25 October and 1 November 2026 eligibility dates have passed; the 3 December read returned empty resolver and pool records, and this update did not settle them. No existing Plot Armor contract was changed or redeployed. The new Fan Theories contracts are deployed, but the compilation defect leaves this milestone incomplete. The Portal draft has not been submitted.
 
 ## Release status
 
-The earlier Plot Armor release proof is verified. Fan Theories v1 remains incomplete: its four new contracts have no deployment addresses or receipts, and this milestone has not been submitted to the Portal.
+The earlier Plot Armor release proof is verified. Fan Theories v1 remains incomplete: four deployments are recorded, one compile failed, the other proof cases were not run, and the Portal has not been submitted.
 
 
 Portal field lengths: {"oneLiner":95,"description":841,"expectedOutcome":391}.

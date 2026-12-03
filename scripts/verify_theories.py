@@ -245,6 +245,32 @@ def main():
         need(deployed_bytes == source, 'Deployed source differs: ' + name)
     link_manifest = links()
     contract_count, tx_count = verify_explorer_records(link_manifest)
+    failures = PROOF.get('failedTransactions', {})
+    if failures:
+        for label, failure in failures.items():
+            need(PROOF.get('transactions', {}).get(label) == failure.get('hash'),
+                 'Failure hash does not match the durable transaction journal: ' + label)
+            receipt = raw_receipt(failure['hash'])
+            need(not receipt_success(receipt), 'Recorded failed transaction actually succeeded: ' + label)
+        ids = read('TheoryBoard', 'get_ids')
+        pool_state = read('TheoryPools', 'get_cap')
+        need(ids == [], 'Failed compile unexpectedly created a theory')
+        need(pool_state == {'cap': int(PROOF.get('depositCapWei', 1000)), 'deposited': 0, 'reserved': 0},
+             'Pool state changed despite the failed compile')
+        need(int(PROOF.get('depositsUsedWei', 0)) == 0, 'Proof journal reports deposits after the compile failure')
+        print(json.dumps({'status': 'BLOCKED', 'reason': PROOF.get('compileBlockedReason'),
+                          'contractsVerified': contract_count, 'transactionsVerified': tx_count,
+                          'failedCases': [{'id': case.get('id'), 'failure': case.get('failure')}
+                                          for case in PROOF.get('cases', []) if case.get('status') == 'FAILED'],
+                          'boardIds': ids, 'poolState': pool_state, 'depositsUsedWei': '0',
+                          'depositCapWei': str(PROOF.get('depositCapWei', 1000)),
+                          'paidClaims': 0,
+                          'unrunCases': [case.get('id') for case in PROOF.get('cases', [])
+                                         if case.get('status') == 'NOT_RUN'] +
+                                        [case.get('id') for case in PROOF.get('liveCases', [])
+                                         if case.get('status') == 'NOT_RUN'],
+                          'mode': 'read-only', 'userAgent': UA}, indent=2), flush=True)
+        raise SystemExit(2)
     parser = source_parser()
     used, cap, claims = verify_cases(parser)
     schedules = verify_live_schedule()

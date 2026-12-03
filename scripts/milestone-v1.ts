@@ -5,7 +5,7 @@ type TransactionMap=Record<string,string>;
 const proof=JSON.parse(readFileSync('deploy/proof-theories.json','utf8')) as {
  project:string;chainId:number;contracts:Record<string,{address?:string|null;source:string;sourceSha256?:string|null;role:string}>;
  cases:Array<Record<string,unknown>>;liveCases:Array<Record<string,unknown>>;transactions:TransactionMap;
- failedTransactions?:Record<string,{hash:string;state:string;result?:string}>;limitations?:Record<string,string>;
+ failedTransactions?:Record<string,{hash:string;state:string;result?:string;reason?:string}>;limitations?:Record<string,string>;compileBlockedReason?:string;
  depositCapWei?:string;depositsUsedWei?:string;balanceTable?:unknown[];
 };
 const oneLiner='Fan theories survive episode by episode while GenLayer checks evidence, guards spoilers, and settles BELIEVE/DOUBT pools.';
@@ -37,7 +37,7 @@ const output={
  cases,transactions:transactionLinks(proof.transactions),
  balances:proof.balanceTable??[],depositsUsedWei:proof.depositsUsedWei??'0',depositCapWei:proof.depositCapWei??'1000',
  howToVerify:{command:'npm run verify:theories',mode:'read-only',checks:['deployed source hashes','finalized receipts and callbacks','recorded case outcomes','verified native credit and paid status','deposit cap and balance snapshots','canonical explorer records','official live schedule']},
- limitations:proof.limitations??{},
+ compileBlockedReason:proof.compileBlockedReason??null,limitations:proof.limitations??{},
 };
 writeFileSync('docs/submission/milestone-v1.json',JSON.stringify(output,null,2)+'\n','utf8');
 for(const [field,value] of Object.entries(output.portalFields))console.log(`${field}: ${value.length}/${output.fieldLimits[field as keyof typeof output.fieldLimits]} characters`);

@@ -47,7 +47,7 @@ export function publicTheoryProof(revealCase?:string,revealEpisode?:string):Reco
    }
    for(const field of ['theory','compiled','timeline','resolution','proofLinks','expected','expectedProposition','expectedStatus'])delete item[field];
    item.spoilerShield=true;
-   item.status=item.status==='NOT_RUN'&&!item.theoryId?'PROOF PREPARATION':'RECORDED';
+   item.status=item.status==='FAILED'?'FAILED':item.status==='NOT_RUN'&&!item.theoryId?'PROOF PREPARATION':'RECORDED';
    return item;
   });
  }
