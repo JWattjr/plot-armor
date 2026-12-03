@@ -132,4 +132,4 @@ VOID/refund is test-only: no natural VOID was manufactured. The War markets' 25 
 The earlier Plot Armor release proof is verified. Fan Theories v1 remains incomplete: four deployments are recorded, one compile failed, the other proof cases were not run, and the Portal has not been submitted.
 
 
-Portal field lengths: {"oneLiner":95,"description":841,"expectedOutcome":391}.
+Portal field lengths (docs/submission/portal-fields.json): {"oneLiner":95,"description":841,"expectedOutcome":425}. Fan Theories v1 milestone fields (docs/submission/milestone-v1.json): {"oneLiner":121,"description":783,"expectedOutcome":246}.
