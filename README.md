@@ -33,7 +33,7 @@ flowchart LR
 
 There are exactly two model judgments: compiling one question and resolving one episode proposition. The pool and leaderboard use no LLM. Each state-changing result becomes usable through a self callback emitted on finality. Compilation exposes only metadata and a code-verified summary path, never plot bodies. Code selects the latest metadata revision at or before proposal time and fetches its permanent oldid. Validators repeat that selection, enforce frozen schema/deadlines, and verify the candidate against their own metadata. Only the resolver receives plot text. Resolver validators independently select/fetch/extract, compare the summary digest and chosen option, and check the leader's verbatim quote.
 
-Fan Theories adds four contracts without replacing the original market flow. `TheoryBoard` freezes a proposition, confirmation and contradiction criteria, and a dated season episode range. `TheoryResolver` moves a theory one episode per transaction until it is confirmed, debunked, or voided. It requires matching evidence digests and verdicts, plus the leader's quote in each validator's own summary; validators may choose different quotes. `TheoryPools` accounts for BELIEVE/DOUBT stakes and claims deterministically, with a 1,000-wei demo cap. `TheoristRecord` reads only finalized results and awards earlier correct entries more points. Historical cards are removed from the initial page payload until explicitly revealed.
+Fan Theories adds four contracts without replacing the original market flow. `TheoryBoard` freezes only the dated schedule and rejects theories already resolved by a summary that existed at compile time. `TheoryResolver` matches one post-air row by season and episode, checks title and air-date agreement, and judges only a non-empty `ShortSummary`. An empty summary leaves the episode pending without a model call or `NOT_ADDRESSED` result; no summary by air date plus seven days makes the theory `VOID` with refunds. Validators must agree on the evidence digest and verdict, and the leader's quote must appear in each validator's own summary. `TheoryPools` accounts for BELIEVE/DOUBT stakes and claims deterministically, with a 1,000-wei cumulative demo cap. `TheoristRecord` reads only finalized results and awards earlier correct entries more points. Historical cards are removed from the initial page payload until explicitly revealed.
 
 ## Run locally
 
@@ -56,7 +56,7 @@ npm test
 npm run build
 ```
 
-For the separate Fan Theories milestone, `python scripts/theories.py preflight` only reads balances and estimates fees. `python scripts/theories.py all` deploys the four new contracts, compiles the recorded replay cases, runs their episode and payout flow, and compiles the scheduled live theory. Hashes persist before polling; rerun the same stage only to resume a saved hash. A finalized failure locks the run. Deposits are cumulatively capped at 1,000 wei. `npm run verify:theories` is read-only, and `npm run submission:milestone` regenerates the Portal draft JSON and prints its field lengths. The Portal is never submitted by code.
+For the separate Fan Theories milestone, `python scripts/theories.py preflight` only reads balances and estimates fees. `python scripts/theories.py all` archives the parser-failed deployment set, deploys all four linked contracts, runs each historical case once, and compiles the scheduled live theory without resolving it early. Hashes persist before polling; rerun the same stage only to resume a saved hash. A finalized failure locks the run. Deposits are cumulatively capped at 1,000 wei. `npm run verify:theories` is read-only, and `npm run submission:milestone` regenerates the Portal draft JSON and prints field lengths. The Portal is never submitted by code.
 
 Direct mode supports one contract per process: the test script runs each contract test file in a fresh pytest process and stubs `gl.get_contract_at`. It does not emulate multi-validator consensus; real receipts are required in addition.
 
@@ -86,10 +86,11 @@ The initial server payload removes outcomes, evidence quotes, revision URLs, wal
 
 ## Limitations
 
-* Only English Wikipedia episode Plot/Synopsis sections or exact Episode list rows are supported. Unsupported or absent summaries stay retryable and ultimately refund.
+* Only English Wikipedia episode Plot/Synopsis sections or exact Episode list rows are supported. An empty summary stays pending without a judgment until the frozen air date plus seven days, then refunds.
 * The earliest eligible revision is selected by code in ascending API order, five revisions per attempt. A cursor advances only after all previous candidates lack a usable summary. Once selected, a revision stays frozen, including when UNCLEAR.
 * Wikipedia facts, schedule changes, delayed summaries, vandalism and model disagreement can prevent settlement. No administrator may choose a winner.
 * Historical rehearsals are labeled, owner-only for GEN stakes, and excluded from competitive points. Fan Theories demo entries have a 30-minute rehearsal window; this exception never applies to live forecasts.
+* Scrubs S2E10 “My Wonderful Life” is scheduled for 9 December 2026. It remains pending until a matching non-empty post-air summary appears; otherwise it becomes VOID with refunds by 16 December 2026.
 * Browser writes use `genlayer-js==2.0.0`; Python scripts use `genlayer-py==0.18.0`. Both estimate StudioNet fees and set `feeValue` to ten times the estimate.
 * Native credits are asynchronous. Verification can remain pending if the protocol RPC is unavailable; funds are never claimed twice based on a timeout alone.
 * Server read limits are per process, with caching and queued requests. They are a convenience throttle, not a distributed rate-limit guarantee across Vercel instances.

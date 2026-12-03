@@ -14,6 +14,7 @@ def inventory():
     found={}
     for path in [ROOT/'README.md',*(ROOT/'docs').rglob('*')]:
         if not path.is_file() or path.suffix.lower() not in ('.md','.json','.txt'):continue
+        if path.resolve()==REPORT.resolve():continue
         content=path.read_text(encoding='utf-8-sig',errors='replace')
         for href in re.findall(r'\]\(([^)\s]+)\)',content):
             if not href.startswith(('http:','https:','#','mailto:')):

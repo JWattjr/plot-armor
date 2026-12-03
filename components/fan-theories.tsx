@@ -5,10 +5,11 @@ import {ArrowRight,ArrowUpRight,Clock,Eye,EyeOff,LoaderCircle,RefreshCw,Shield,T
 import {explorer} from '@/lib/explorer';
 import type {Proof} from '@/lib/domain';
 
-type Episode={season:number;episode:number;title:string;air_utc?:number;article?:string;extraction?:string;revision?:number;url?:string;digest?:string;quote?:string;verdict?:string;reason?:string};
+type EpisodeDetails={season:number;episode:number;title:string;air_utc?:number;article?:string;extraction?:string};
+type Episode={season?:number;episode?:number|EpisodeDetails;title?:string;live_title?:string;air_utc?:number;article?:string;extraction?:string;revision?:number;url?:string;digest?:string;quote?:string;verdict?:string;reason?:string};
 type Entry={label:string;hash:string};
-type TheoryCase={id:string;label:string;cardTitle?:string;spoilerShield?:boolean;theory?:string;show:string;expirySeason:number;asOfUtc?:string;episodeTitle?:string;airDate?:string;settlesAfter?:string;officialSchedule?:string;status:string;theoryId?:string;compiled?:Record<string,unknown>;failure?:{stage?:string;hash?:string;result?:string;reason?:string};timeline?:Episode[];resolution?:{status?:string;timeline?:Episode[]};pool?:{status?:string;total?:string|number;sides?:(string|number)[];payouts?:Record<string,string|number>;entries?:Record<string,unknown>};stakePlan?:{role:string;side:string;sideIndex:number;amountWei:string;episode:number}[];proofLinks?:Entry[];expected?:unknown[];expectedStatus?:string;};
-export type Manifest={cases?:TheoryCase[];liveCases?:TheoryCase[];transactions?:Record<string,string>;depositsUsedWei?:string;depositCapWei?:string;compileBlockedReason?:string;leaderboard?:{wallet:string;points:number;correct_theories:number;episodes_called_early:number}[];recordedAt?:string;};
+type TheoryCase={id:string;label:string;cardTitle?:string;spoilerShield?:boolean;theory?:string;show:string;expirySeason:number;asOfUtc?:string;episodeTitle?:string;airDate?:string;settlesAfter?:string;summaryDeadline?:string;officialSchedule?:string;status:string;theoryId?:string;compiled?:Record<string,unknown>;failure?:{stage?:string;hash?:string;result?:string;reason?:string};timeline?:Episode[];resolution?:{status?:string;timeline?:Episode[]};pool?:{status?:string;total?:string|number;sides?:(string|number)[];payouts?:Record<string,string|number>;entries?:Record<string,unknown>};stakePlan?:{role:string;side:string;sideIndex:number;amountWei:string;episode:number}[];proofLinks?:Entry[];expected?:unknown[];expectedStatus?:string;};
+export type Manifest={cases?:TheoryCase[];liveCases?:TheoryCase[];transactions?:Record<string,string>;depositsUsedWei?:string;depositCapWei?:string;leaderboard?:{wallet:string;points:number;correct_theories:number;episodes_called_early:number}[];recordedAt?:string;};
 type LiveRead={theory?:Record<string,unknown>;resolution?:Record<string,unknown>;pool?:TheoryCase['pool'];leaderboard?:Manifest['leaderboard'];readAt?:string;error?:string};
 type Act=(proof:Proof,contract:string,method:string,args:unknown[],label:string,value?:bigint)=>Promise<{hash:string;account:string}|null>;
 
@@ -53,7 +54,7 @@ export default function FanTheories({proof,manifest:initial,account,connect,act,
  const used=Number(manifest.depositsUsedWei??0);
  const capLeft=Math.max(0,cap-used);
  const boardDeployed=Boolean(proof.contracts.TheoryBoard?.address);
- const boardReady=boardDeployed&&!manifest.compileBlockedReason;
+ const boardReady=boardDeployed;
  const canStake=isLiveCase&&theoryId&&liveStatus==='ACTIVE'&&capLeft>0;
 
  const select=(id:string)=>{setManifest(initial);setSelected(id);setRevealed({});setError('');setTicket('');setTicketMessage('');router.push('/theories?case='+encodeURIComponent(id))};
@@ -76,7 +77,7 @@ export default function FanTheories({proof,manifest:initial,account,connect,act,
  };
  const submitTheory=async(e:FormEvent)=>{
   e.preventDefault();setFormMessage('');setError('');
-  if(!boardReady){setFormMessage(manifest.compileBlockedReason??'TheoryBoard has not been deployed on StudioNet. Compilation is unavailable until its address is recorded.');return}
+  if(!boardReady){setFormMessage('TheoryBoard is not deployed on StudioNet yet.');return}
   if(!account){connect();setFormMessage('Connect a StudioNet wallet to submit. Browsing stays public.');return}
   const result=await act(proof,'TheoryBoard','compile_theory',[theory.trim(),show.trim(),Number(expiry)],'Compile fan theory');
   if(result){setFormMessage('Compilation submitted. Activity will show its finalized state and read-back.');setTheory('');}
@@ -106,7 +107,6 @@ export default function FanTheories({proof,manifest:initial,account,connect,act,
  return <section className="fan-theories" aria-label="Fan theories">
   <div className="page-heading"><div><h1>Fan theories.</h1></div><span className="recorded">STUDIONET · 61999</span></div>
   <p className="theory-intro">A theory can survive episode after episode. Validators read a frozen Wikipedia revision, then the receipts tell you when the plot finally answers.</p>
-  {manifest.compileBlockedReason&&<div role="alert" className="error"><span>{manifest.compileBlockedReason}</span></div>}
   {error&&<div role="alert" className="error"><span>{error}</span><button aria-label="Dismiss error" onClick={()=>setError('')}>×</button></div>}
   <div className="theory-workbench">
    <aside className="theory-shelf"><h2>On the shelf</h2><p className="muted small">Recorded replays beside the next live watch.</p>
@@ -126,15 +126,19 @@ export default function FanTheories({proof,manifest:initial,account,connect,act,
 
       <section className="theory-timeline"><div className="section-heading"><div><h3>Episode by episode</h3><p className="muted small">NOT_ADDRESSED keeps the theory alive. A verdict ends the pool.</p></div><button className="text-button" disabled={loading===current.id} onClick={()=>void refresh()}>{loading===current.id?<LoaderCircle className="spin" size={15}/>:<RefreshCw size={14}/>} Refresh finalized state</button></div>
        {timeline.length?<ol>{timeline.map((item,index)=>{
-         const episode=item.season&&item.episode?`S${item.season}E${item.episode}`:'Episode '+(index+1);
+         const frozen=item.episode&&typeof item.episode==='object'?item.episode:undefined;
+         const season=frozen?.season??item.season;
+         const number=frozen?.episode??(typeof item.episode==='number'?item.episode:undefined);
+         const title=item.live_title||frozen?.title||item.title||'Episode';
+         const episode=season&&number?`S${season}E${number}`:'Episode '+(index+1);
          const quoteKey=`${current.id}:${episode}`;
          const revision=item.revision;
-         return <li key={quoteKey}><div className="timeline-mark"/><div className="timeline-copy"><div className="timeline-title"><strong>{episode} · {item.title??'Episode'}</strong><span className="status">{item.verdict??'RECORDED'}</span></div>
+         return <li key={quoteKey}><div className="timeline-mark"/><div className="timeline-copy"><div className="timeline-title"><strong>{episode} · {title}</strong><span className="status">{item.verdict??'RECORDED'}</span></div>
           {isShieldedCase&&!revealed[quoteKey]?<button className="spoiler-quote" disabled={loading==='quote:'+current.id+':'+episode} onClick={()=>void revealQuote(current,episode)}>{loading==='quote:'+current.id+':'+episode?<LoaderCircle className="spin" size={14}/>:<Shield size={14}/>} Reveal episode quote</button>:item.quote?<blockquote>“{item.quote}”</blockquote>:null}
           {item.url&&(!isShieldedCase||revealed[quoteKey])&&<a className="source-link" href={item.url} target="_blank" rel="noreferrer">Wikipedia · revision {revision??'source'} <ArrowUpRight size={13}/></a>}
           {item.reason&&<p className="muted small">{item.reason}</p>}
          </div></li>
-        })}</ol>:<div className="timeline-empty"><Clock size={17}/><p>{isLiveCase?`Scheduled ${current.airDate?prettyDate(current.airDate):'soon'}. This live theory settles after ${current.settlesAfter?prettyDate(current.settlesAfter):'the episode airs and the evidence delay passes'}.`:'No finalized episode result is recorded yet.'}</p></div>}
+        })}</ol>:<div className="timeline-empty"><Clock size={17}/><p>{isLiveCase?`Scheduled for ${current.airDate?prettyDate(current.airDate):'soon'}. It settles after the episode airs and a non-empty summary is available; the pool is VOID with refunds if no summary is available by ${current.summaryDeadline?prettyDate(current.summaryDeadline):'the evidence deadline'}.`:'No finalized episode result is recorded yet.'}</p></div>}
        {remote?.readAt&&<p className="micro">LIVE FINALIZED READ · {new Date(remote.readAt).toLocaleString()}</p>}
       </section>
 
@@ -162,7 +166,6 @@ export default function FanTheories({proof,manifest:initial,account,connect,act,
     <button className="primary" type="submit" disabled={busy||!boardReady}>{busy?'Waiting for StudioNet…':boardReady?'Compile theory':boardDeployed?'Compile paused':'Compile after deployment'} <ArrowRight size={16}/></button>
     {formMessage&&<p role="status" className="micro">{formMessage}</p>}
     {!boardDeployed&&<p className="micro">TheoryBoard deployment is not recorded yet. Browsing recorded theories and evidence never needs a wallet.</p>}
-    {boardDeployed&&manifest.compileBlockedReason&&<p className="micro">TheoryBoard is deployed, but compilation is paused until the episode-date parser is fixed and a corrected contract is deployed.</p>}
     {boardReady&&!account&&<p className="micro">Connect a wallet to submit. Browsing recorded theories and evidence never needs a wallet.</p>}
    </form>
   </section>

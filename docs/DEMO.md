@@ -1,31 +1,35 @@
-# Fan Theories demo — 90 seconds
+# Fan Theories demo — 60 seconds
 
-**Target runtime: 90 seconds.** Record after the Fan Theories contracts are deployed and the historical replay receipts are finalized. Select the Jon case first; keep the spoiler shield on. Have the Cleganebowl card ready for the final shot. Do not submit new transactions while recording.
+**Target runtime: one minute.** Use the finalized historical cards; make no transactions while recording. Keep the spoiler shield on until the Jon card is selected. Do not imply the live Scrubs case has settled.
 
-## 0:00–0:15 — Set the hook
+## 0:00–0:08 — The idea
 
-**Screen:** Open Fan Theories. Sweep over the historical replay shelf and the scheduled Scrubs card.
+**Screen:** Open Fan Theories and show the replay shelf plus the scheduled Scrubs card.
 
-> “Some theories take one episode. Some make you wait years. Plot Armor lets the whole fandom keep score without dropping a spoiler on anyone.”
+> “Plot Armor lets a fandom keep a theory alive across episodes, with the evidence hidden until you choose to reveal it.”
 
-## 0:15–0:38 — Let the evidence speak
+## 0:08–0:25 — One episode at a time
 
-**Screen:** Open the Jon Snow card. Show the shield, reveal the frozen proposition, then reveal the episode timeline. Briefly point at the NOT_ADDRESSED steps and the final confirmed revision link.
+**Screen:** Select Jon Snow’s lineage. Reveal the card and show the earlier `NOT_ADDRESSED` steps, then S6E10’s confirmed result, source quote, and revision link.
 
-> “Jon’s parentage stays alive through the earlier episodes. Validators check one frozen Wikipedia summary at a time: same source digest, same verdict, and a quote that really appears in the source. Here the finale finally answers it.”
+> “The schedule freezes before the next episode. Afterward, validators judge one non-empty episode summary at a time. Jon’s parentage stays unresolved until the finale states it.”
 
-## 0:38–1:05 — Show the money and the scoreboard
+## 0:25–0:42 — Receipts and payouts
 
-**Screen:** Show the finalized pool and paid claim receipt, then the Called it first table. Open the receipt in the StudioNet explorer for a beat.
+**Screen:** Show the Jon BELIEVE pool, paid-claim read-back, and Called it first table. Briefly open the receipt link.
 
-> “The pool math is ordinary deterministic code. The earlier believer earns more points, and a claim only says PAID after the finalized native transfer is verified. The hashes are right here if you want to check the whole chain of events.”
+> “The pool uses deterministic code. This historical replay is labeled as a replay, and the earlier believer ranks ahead. A claim reaches PAID only after its native transfer is verified.”
 
-## 1:05–1:30 — End on the Mountain
+## 0:42–0:54 — Another result
 
-**Screen:** Switch to the Hound versus the Mountain card. Reveal the result and leave the frame on the two characters’ names and the confirmed receipt.
+**Screen:** Select the Hound versus the Mountain, reveal S8E5, and show the source-backed confirmation. Keep the historical label visible.
 
-> “And yes: Cleganebowl. The Hound versus the Mountain, one episode, one answer. Plot Armor: theories can wait for the plot.”
+> “The Hound and the Mountain meet in S8E5. The quote and finalized receipt point back to the episode source.”
 
-**End card:** `Fan Theories · StudioNet 61999 · Verify every receipt`
+## 0:54–1:00 — Live, still pending
 
-Skip any loading pause with a visible cut. Keep the card labeled **Historical replay** in frame, and do not imply a replay predicts a future episode. Live Scrubs timing remains “settles after 12 December 2026” until the episode and 48-hour evidence delay have passed. VOID/refund is a replay test unless a live theory naturally reaches expiry or its evidence deadline.
+**Screen:** Select “My Wonderful Life.” Keep the scheduled date and summary deadline visible.
+
+> “Scrubs S2E10 is scheduled for December 9. It stays pending until a non-empty summary is available; otherwise it refunds as VOID by December 16.”
+
+**End card:** `Fan Theories · StudioNet 61999 · Check every receipt`

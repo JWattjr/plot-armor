@@ -64,11 +64,12 @@ def receipt_success(row):
 def source_parser():
     path = ROOT / 'contracts/theory_resolver.py'
     tree = ast.parse(path.read_text(encoding='utf8'))
-    wanted = {'clean', 'templates', 'extract_summary', 'summary_digest'}
+    wanted = {'clean', 'template_positions', 'air_timestamp', 'episode_row', 'extract_summary', 'summary_digest'}
     functions = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in wanted]
     scope = {'re': re, 'hashlib': hashlib}
+    from datetime import datetime, timezone
     from html import unescape
-    scope['unescape'] = unescape
+    scope.update({'unescape': unescape, 'datetime': datetime, 'timezone': timezone})
     exec(compile(ast.Module(body=functions, type_ignores=[]), '<theory-resolver-parser>', 'exec'), scope)
     return scope
 
@@ -84,10 +85,10 @@ def verify_evidence(case, resolution, parser):
         need(summary and parser['summary_digest'](summary) == item.get('digest'), 'Episode extraction digest mismatch for ' + case['id'])
         quote = item.get('quote', '')
         need(8 <= len(quote) <= 400 and quote in summary, 'Resolver quote is not verbatim in the pinned summary')
-        need(int(item.get('revision_utc', 0)) >= int(episode.get('air_utc', 0)) + 172800, 'Evidence revision predates the episode evidence delay')
+        need(int(item.get('revision_utc', 0)) >= int(episode.get('air_utc', 0)), 'Evidence revision predates the frozen air date')
         params = {'action': 'query', 'format': 'json', 'prop': 'revisions', 'titles': episode['article'],
                   'rvprop': 'ids|timestamp', 'rvdir': 'newer',
-                  'rvstart': datetime.fromtimestamp(int(episode['air_utc']) + 172800, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+                  'rvstart': datetime.fromtimestamp(int(episode['air_utc']), timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
                   'rvlimit': '5'}
         earliest = None
         for _ in range(50):
@@ -219,9 +220,19 @@ def verify_live_schedule():
         need(url and urlsplit(url).scheme == 'https', 'Official live schedule source is missing')
         response = session.get(url, timeout=45)
         need(response.status_code == 200, 'Official schedule HTTP ' + str(response.status_code))
-        page = re.sub(r'\s+', ' ', response.text).casefold()
+        page = re.sub(r'<[^>]+>', ' ', response.text)
+        page = re.sub(r'\s+', ' ', page).casefold()
         need(str(case.get('episodeTitle', '')).casefold() in page, 'Official schedule no longer contains the episode title')
-        need(case.get('airDate') and case.get('settlesAfter'), 'Live air/settlement date missing')
+        air_date = case.get('airDate')
+        deadline = case.get('summaryDeadline')
+        need(air_date and deadline, 'Live air/evidence deadline missing')
+        date = datetime.fromisoformat(air_date).date()
+        month = date.strftime('%B').casefold()
+        day = str(date.day)
+        year = str(date.year)
+        date_forms = [f'{month} {day}', f'{month[:3]}. {day}', f'{month[:3]} {day}',
+                      date.strftime('%m/%d/%Y'), date.strftime('%-m/%-d/%Y') if os.name != 'nt' else f'{date.month}/{date.day}/{year}']
+        need(any(value in page for value in date_forms), 'Official schedule no longer confirms the frozen air date')
         found += 1
     return found
 
@@ -274,8 +285,20 @@ def main():
     parser = source_parser()
     used, cap, claims = verify_cases(parser)
     schedules = verify_live_schedule()
+    record_cases = PROOF.get('verificationCases', [])
+    for case in record_cases:
+        need(case.get('status') == 'COMPLETE', 'Called-it-first proof case did not complete')
+        receipt = PROOF.get('transactions', {}).get(case.get('transactionLabel'))
+        need(receipt == case.get('receipt'), 'Called-it-first receipt is missing from the transaction journal')
+        need(receipt_success(raw_receipt(receipt)), 'Called-it-first receipt is not successful')
+    historical_total = len(PROOF.get('cases', [])) + len(record_cases)
+    historical_complete = sum(case.get('status') == 'COMPLETE' for case in PROOF.get('cases', [])) + sum(case.get('status') == 'COMPLETE' for case in record_cases)
+    total = historical_total + len(PROOF.get('liveCases', []))
+    complete = historical_complete + sum(case.get('status') == 'COMPLETE' for case in PROOF.get('liveCases', []))
     print(json.dumps({'contracts': contract_count, 'transactions': tx_count, 'depositsWei': used,
                       'depositCapWei': cap, 'paidClaims': claims, 'officialLiveSchedules': schedules,
+                      'historicalCasesComplete': f'{historical_complete}/{historical_total}',
+                      'completionPercent': round(complete * 100 / total) if total else 0,
                       'mode': 'read-only', 'userAgent': UA}, indent=2))
 
 

@@ -190,13 +190,13 @@ class TheoryPools(gl.Contract):
             record['resolution_index'] = max(0, len(result.get('timeline', [])) - 1)
         else:
             episodes = theory.get('spec', {}).get('episodes', [])
-            expiry = episodes[-1]['air_utc'] + 14 * 86400 if episodes else now()
+            expiry = episodes[-1]['air_utc'] + 7 * 86400 if episodes else now()
             require(now() >= expiry, 'result is still pending before the expiry deadline')
             record['terminal'] = 'VOID'
             record['winner'] = None
             record['resolution_index'] = len(episodes)
         latest_close = max([int(value) for value in record.get('entry_deadlines', {}).values()] or [0])
-        require(now() >= latest_close or now() >= theory['spec']['episodes'][-1]['air_utc'] + 14 * 86400, 'latest episode entries remain open')
+        require(now() >= latest_close or now() >= theory['spec']['episodes'][-1]['air_utc'] + 7 * 86400, 'latest episode entries remain open')
         record['payouts'] = allocation({'status': record['terminal'], 'winner': record['winner'], 'sides': record['sides'], 'total': record['total'], 'entries': record['entries']})
         record['status'] = 'PENDING_FINALITY'
         record['requested_at'] = now()

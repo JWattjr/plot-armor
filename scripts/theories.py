@@ -43,6 +43,7 @@ SOURCES = {
     'TheoryPools': ('theory_pools.py', 'Deterministic BELIEVE/DOUBT pools, refunds, and verified native claims.'),
     'TheoristRecord': ('theorist_record.py', 'Deterministic called-it-first points from finalized results.'),
 }
+DEPLOYMENT_SET = 'schedule-only-summary-availability-v1'
 
 
 def load_proof():
@@ -67,6 +68,50 @@ def check_failure_lock(p):
     if failures:
         first = next(iter(failures.items()))
         raise RuntimeError('A finalized transaction failed and is locked against resubmission: ' + str(first))
+
+
+def prepare_redeployment(p):
+    if p.get('deploymentSet') == DEPLOYMENT_SET:
+        return
+    old = {
+        'set': p.get('deploymentSet', 'parser-failed-v0'),
+        'status': 'SUPERSEDED',
+        'reason': 'Replaced after the compile parser failure and the approved schedule-only/summary-availability rule change.',
+        'contracts': p.get('contracts', {}), 'transactions': p.get('transactions', {}),
+        'receiptFiles': p.get('receiptFiles', {}), 'transactionStates': p.get('transactionStates', {}),
+        'failedTransactions': p.get('failedTransactions', {}), 'caseRuns': p.get('caseRuns', {}),
+        'deposits': p.get('deposits', {}),
+    }
+    if any((old['contracts'], old['transactions'], old['failedTransactions'])):
+        p.setdefault('supersededDeployments', []).append(old)
+    p['deploymentSet'] = DEPLOYMENT_SET
+    p['contracts'] = {name: {'address': None, 'source': file, 'role': role}
+                      for name, (file, role) in SOURCES.items()}
+    p['transactions'] = {}
+    p['receiptFiles'] = {}
+    p['transactionStates'] = {}
+    p['failedTransactions'] = {}
+    p['caseRuns'] = {}
+    p['deposits'] = {}
+    p['depositsUsedWei'] = '0'
+    p['balanceTable'] = []
+    p['leaderboard'] = []
+    p['verificationCases'] = [{
+        'id': 'theorist-record-earliest-believer', 'label': 'Historical replay',
+        'status': 'NOT_RUN', 'parentCase': 'jon-parentage',
+        'transactionLabel': 'record-jon-parentage',
+    }]
+    for item in p.get('cases', []) + p.get('liveCases', []):
+        item['status'] = 'NOT_RUN'
+        for field in ('theoryId', 'compiled', 'failure', 'timeline', 'resolution', 'pool', 'proofLinks'):
+            item.pop(field, None)
+    p.pop('compileBlockedReason', None)
+    p['sourceCommit'] = None
+    p.setdefault('limitations', {})['theoryCompilation'] = 'Schedule-only compilation and post-air summary availability are implemented in the current source set; historical outcomes remain pending until finalized.'
+    p['limitations']['liveSettlement'] = 'Scrubs S2E10 is scheduled for 9 December 2026; it remains pending until a non-empty post-air summary is available, or VOID with refunds if none exists by 16 December 2026.'
+    p['limitations']['voidRefund'] = 'VOID/refund is test-only unless a real live theory reaches its air-date-plus-seven-day evidence deadline; no live VOID is manufactured.'
+    p['redeploymentPreparedAt'] = datetime.now(timezone.utc).isoformat()
+    save(p)
 
 
 def status_final(receipt):
@@ -136,6 +181,10 @@ def native_balance(c, who):
 
 
 def record_balance(p, case_id, stage, role, wallet, pool_address, c, deposited=0):
+    if any(row.get('case') == case_id and row.get('stage') == stage and row.get('role') == role
+           for row in p.get('balanceTable', [])):
+        return next(row for row in p['balanceTable']
+                    if row.get('case') == case_id and row.get('stage') == stage and row.get('role') == role)
     row = {'case': case_id, 'stage': stage, 'role': role, 'wallet': wallet.lower(),
            'walletWei': str(native_balance(c, wallet)), 'poolAddress': pool_address,
            'poolWei': str(native_balance(c, pool_address)), 'depositedWei': str(deposited)}
@@ -260,12 +309,31 @@ def stake(c, p, item, plan):
     else:
         ticket_data = read(c, pool_address, 'get_ticket', [ticket])
     if ticket_data.get('used'):
-        # A prior finalized deposit is being resumed after its state read-back.
+        # Verify the same finalized deposit after resuming a saved transaction.
+        if label not in p.get('transactions', {}):
+            raise RuntimeError('Pool entry exists without a durable deposit hash; refusing to treat it as a new scripted deposit.')
+        write_tx(c, p, label, contract=pool_address, method='deposit', args=[ticket], value=amount,
+                 signer_index=0 if role == 'primary' else 1)
+        resumed_pool = read(c, pool_address, 'get_pool', [theory_id])
+        entry_key = account.address.lower() + ':' + str(ticket_data.get('episode_index'))
+        entry = resumed_pool.get('entries', {}).get(entry_key, {})
+        if (row.get('beforePoolTotal') is None or int(resumed_pool.get('total', 0)) != int(row['beforePoolTotal']) + amount
+                or entry.get('wallet') != account.address.lower()
+                or int(entry.get('amount', -1)) != amount
+                or int(entry.get('side', -1)) != int(plan['sideIndex'])
+                or int(entry.get('episode', -1)) != int(plan['episode'])):
+            raise RuntimeError('Resumed deposit receipt does not match the exact pool increase and entry state.')
         row['status'] = 'FINALIZED_SUCCESS'
+        row['hash'] = p.get('transactions', {}).get(label)
+        p['depositsUsedWei'] = str(sum(int(entry['amountWei']) for entry in deposits.values()
+                                       if entry.get('status') == 'FINALIZED_SUCCESS'))
         save(p)
+        record_balance(p, case_id, 'after-deposit', role, account.address, pool_address, c, amount)
         return
     before_pool = read(c, pool_address, 'get_pool', [theory_id])
     before_total = int(before_pool.get('total', 0))
+    row['beforePoolTotal'] = before_total
+    save(p)
     record_balance(p, case_id, 'before-deposit', role, account.address, pool_address, c, amount)
     write_tx(c, p, label, contract=pool_address, method='deposit', args=[ticket], value=amount,
              signer_index=0 if role == 'primary' else 1)
@@ -410,6 +478,11 @@ def replay_cases(c, p):
             result = compile_case(c, p, item, historical=True)
             if result.get('status') != 'ACTIVE':
                 raise RuntimeError('Historical theory did not compile active: ' + item['id'])
+            if not item.get('stakePlan'):
+                item['status'] = 'ACTIVE'
+                p.setdefault('caseRuns', {}).setdefault(item['id'], {}).update({
+                    'status': 'COMPLETE', 'theoryId': item['theoryId'], 'terminal': 'COMPILE_ONLY'})
+                save(p)
     plans = [(item, plan) for item in p['cases'] for plan in item.get('stakePlan', [])]
     # Stakes are prepared before long evidence runs so rehearsal windows overlap.
     for item, plan in plans:
@@ -442,6 +515,14 @@ def replay_cases(c, p):
         late = account_for('late').address.lower()
         if primary not in by_wallet or late not in by_wallet or by_wallet[primary] <= by_wallet[late]:
             raise RuntimeError('Called-it-first leaderboard does not rank the earlier correct believer above the late entry.')
+        check = p.setdefault('verificationCases', [{}])[0]
+        check.update({'status': 'COMPLETE', 'earlierWallet': primary, 'laterWallet': late,
+                      'earlierPoints': by_wallet[primary], 'laterPoints': by_wallet[late],
+                      'receipt': p.get('transactions', {}).get(check.get('transactionLabel', 'record-jon-parentage'))})
+        check['proofLinks'] = ([{'label': check.get('transactionLabel', 'record-jon-parentage'),
+                                 'hash': check['receipt']}]
+                               if check.get('receipt') else [])
+        save(p)
 
 
 def compile_live(c, p):
@@ -484,7 +565,10 @@ def main():
     if not os.environ.get('PLOT_ARMOR_THEORY_PRIMARY_PRIVATE_KEY') or not os.environ.get('PLOT_ARMOR_THEORY_LATE_PRIVATE_KEY'):
         raise SystemExit('Set both dedicated signer keys in ignored .env. Key values are never printed.')
     p = load_proof()
-    check_failure_lock(p)
+    if stage in ('deploy', 'all'):
+        prepare_redeployment(p)
+    if stage != 'preflight':
+        check_failure_lock(p)
     primary, late = account_for('primary'), account_for('late')
     if primary.address.lower() == late.address.lower():
         raise SystemExit('Primary and late leaderboard accounts must be different signers.')

@@ -25,7 +25,7 @@ def clean(text):
     return ' '.join(unescape(text).split())
 
 
-def templates(text, name):
+def template_positions(text, name):
     result = []
     for match in re.finditer(r'\{\{\s*' + name + r'\s*\|', text, re.I):
         depth, i, start, fields = 1, match.end(), match.end(), []
@@ -49,21 +49,79 @@ def templates(text, name):
             else:
                 i += 1
         if depth == 0:
-            result.append({k.strip().casefold(): v.strip() for field in fields if '=' in field for k, v in [field.split('=', 1)]})
+            result.append((match.start(), {k.strip().casefold(): v.strip()
+                                           for field in fields if '=' in field
+                                           for k, v in [field.split('=', 1)]}))
     return result
 
 
-def extract_summary(text, episode):
+def templates(text, name):
+    return [row for _, row in template_positions(text, name)]
+
+
+def air_timestamp(value):
+    value = clean(value).strip(' .')
+    template = re.search(
+        r'\{\{\s*(?:start[ _]+date(?:[ _]+and[ _]+age)?|release[ _]+date|dts)(?=\s*[|}])\s*([^{}]*)\}\}',
+        value, re.I,
+    )
+    if template:
+        numbers = [field.strip() for field in template.group(1).split('|')
+                   if '=' not in field and re.fullmatch(r'[0-9]+', field.strip())]
+        if len(numbers) < 3:
+            return 0
+        try:
+            date = datetime(*(int(number) for number in numbers[:3]),
+                            hour=23, minute=59, tzinfo=timezone.utc)
+            return int(date.timestamp())
+        except ValueError:
+            return 0
+    for pattern in ('%B %d, %Y', '%d %B %Y', '%Y-%m-%d', '%Y %m %d', '%Y %d %m'):
+        try:
+            date = datetime.strptime(value, pattern)
+            return int(datetime(date.year, date.month, date.day, 23, 59, tzinfo=timezone.utc).timestamp())
+        except ValueError:
+            pass
+    return 0
+
+
+def episode_row(text, episode):
     matches = []
-    for row in templates(text, r'Episode list(?:/sublist)?'):
+    markers = [(match.start(), int(match.group(1))) for match in
+               re.finditer(r'<section\s+begin=["\']Season(\d+)["\']\s*/\s*>', text, re.I)]
+    for position, row in template_positions(text, r'Episode list(?:/sublist)?'):
+        row_season = int(episode['season'])
+        if markers:
+            row_season = markers[0][1]
+            for marker_position, marker_season in markers:
+                if marker_position > position:
+                    break
+                row_season = marker_season
+        if row_season != int(episode['season']):
+            continue
+        number = clean(row.get('episodenumber2') or row.get('episodenumber') or '')
+        if number != str(episode['episode']):
+            continue
         title = clean(row.get('title', '')).strip('"')
-        number = row.get('episodenumber2', row.get('episodenumber', ''))
-        if title.casefold() == episode['title'].casefold() and number == str(episode['episode']):
-            matches.append(clean(row.get('shortsummary', '')))
-    if len(matches) != 1:
-        return ''
-    summary = matches[0]
-    return summary if 40 <= len(summary) <= 30000 else ''
+        frozen_title = clean(episode.get('title', '')).strip('"')
+        if frozen_title and title and title.casefold() != frozen_title.casefold():
+            continue
+        air_value = (row.get('originalairdate') or row.get('airdate')
+                     or row.get('originalairdate_1') or row.get('airdate_1') or '')
+        live_air = air_timestamp(air_value)
+        if live_air != episode['air_utc']:
+            continue
+        summary = clean(row.get('shortsummary', ''))
+        if not summary or len(summary) > 30000:
+            continue
+        matches.append({'title': title if not frozen_title else frozen_title,
+                        'air_utc': live_air, 'summary': summary})
+    return matches[0] if len(matches) == 1 else None
+
+
+def extract_summary(text, episode):
+    row = episode_row(text, episode)
+    return row['summary'] if row else ''
 
 
 def summary_digest(summary):
@@ -71,7 +129,7 @@ def summary_digest(summary):
 
 
 def select_revision(episode, cursor):
-    start = datetime.fromtimestamp(episode['air_utc'] + 172800, tz=timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    start = datetime.fromtimestamp(episode['air_utc'], tz=timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     params = {'action': 'query', 'format': 'json', 'prop': 'revisions', 'titles': episode['article'],
               'rvprop': 'ids|timestamp', 'rvdir': 'newer', 'rvstart': start, 'rvlimit': '5'}
     if cursor:
@@ -85,17 +143,20 @@ def select_revision(episode, cursor):
     revisions = pages[0].get('revisions', [])
     for revision in revisions:
         stamp = int(datetime.fromisoformat(revision['timestamp'].replace('Z', '+00:00')).timestamp())
-        require(stamp >= episode['air_utc'] + 172800, 'revision predates the 48-hour evidence delay')
+        require(stamp >= episode['air_utc'], 'revision predates the frozen episode air date')
         revision_id = revision['revid']
         require(type(revision_id) is int and revision_id > 0, 'invalid revision ID')
         url = 'https://en.wikipedia.org/w/index.php?title=' + quote(episode['article'], safe='') + '&oldid=' + str(revision_id) + '&action=raw'
         raw = gl.nondet.web.get(url, headers={'User-Agent': 'Mozilla/5.0 PlotArmor/1.0 (episode prediction research)'})
         require(raw.status == 200, 'frozen revision unavailable; wait for the evidence deadline')
-        summary = extract_summary(raw.body.decode('utf8'), episode)
-        if summary:
+        matched = episode_row(raw.body.decode('utf8'), episode)
+        if matched:
+            summary = matched['summary']
             return {'revision': revision_id, 'revision_utc': stamp, 'url': url,
-                    'digest': summary_digest(summary), 'summary': summary, 'cursor': cursor}
+                    'digest': summary_digest(summary), 'summary': summary, 'cursor': cursor,
+                    'live_title': matched['title'], 'live_air_utc': matched['air_utc']}
     return {'revision': 0, 'revision_utc': 0, 'url': '', 'digest': '', 'summary': '',
+            'live_title': '', 'live_air_utc': 0,
             'cursor': data.get('continue', {}).get('rvcontinue', cursor)}
 
 
@@ -104,8 +165,13 @@ def fetch_evidence(episode, record):
         return select_revision(episode, record.get('cursor', ''))
     response = gl.nondet.web.get(record['url'], headers={'User-Agent': 'Mozilla/5.0 PlotArmor/1.0 (episode prediction research)'})
     require(response.status == 200, 'frozen revision unavailable; wait for the evidence deadline')
-    summary = extract_summary(response.body.decode('utf8'), episode)
-    return {k: record[k] for k in ('revision', 'revision_utc', 'url', 'cursor')} | {'summary': summary, 'digest': summary_digest(summary)}
+    matched = episode_row(response.body.decode('utf8'), episode)
+    if not matched:
+        return select_revision(episode, record.get('cursor', ''))
+    summary = matched['summary']
+    return {k: record[k] for k in ('revision', 'revision_utc', 'url', 'cursor')} | {
+        'summary': summary, 'digest': summary_digest(summary),
+        'live_title': matched['title'], 'live_air_utc': matched['air_utc']}
 
 
 def parse_answer(value):
@@ -160,9 +226,9 @@ class TheoryResolver(gl.Contract):
             episode = episodes[index]
             historical = bool(theory['spec']['historical_replay'])
             if not historical:
-                require(stamp >= episode['air_utc'] + 172800, 'wait until the episode is 48 hours old')
+                require(stamp >= episode['air_utc'], 'wait until the frozen air date')
             episode_record = record.get('episode_pending', {}) if record.get('status') == 'WAITING' else {}
-            deadline = episode_record.get('deadline', stamp + 1800 if historical else episode['air_utc'] + 14 * 86400)
+            deadline = episode_record.get('deadline', stamp + 1800 if historical else episode['air_utc'] + 7 * 86400)
             if stamp >= deadline:
                 terminal = 'VOID'
                 result = {'verdict': 'VOID', 'reason': 'Evidence remained unreachable through its deterministic episode deadline.'}
@@ -171,19 +237,26 @@ class TheoryResolver(gl.Contract):
                     evidence = fetch_evidence(episode, episode_record)
                     if not evidence['summary']:
                         return {'verdict': 'WAITING', **{k: v for k, v in evidence.items() if k != 'summary'}}
-                    return {**{k: v for k, v in evidence.items() if k != 'summary'}, **judge(evidence['summary'], theory['spec'], episode)}
+                    judged_episode = dict(episode)
+                    judged_episode['title'] = evidence['live_title']
+                    return {**{k: v for k, v in evidence.items() if k != 'summary'},
+                            **judge(evidence['summary'], theory['spec'], judged_episode)}
                 def validate(result_value):
                     if not isinstance(result_value, gl.vm.Return):
                         return False
                     candidate = result_value.calldata
                     if candidate.get('verdict') == 'WAITING':
                         own_evidence = fetch_evidence(episode, episode_record)
-                        return not own_evidence['summary'] and candidate['digest'] == own_evidence['digest']
+                        return (not own_evidence['summary'] and candidate['digest'] == own_evidence['digest']
+                                and candidate.get('live_air_utc', 0) == own_evidence.get('live_air_utc', 0))
                     try:
                         own_evidence = fetch_evidence(episode, episode_record)
                         if not own_evidence['summary']:
                             return False
-                        own = {k: v for k, v in own_evidence.items() if k != 'summary'} | judge(own_evidence['summary'], theory['spec'], episode)
+                        judged_episode = dict(episode)
+                        judged_episode['title'] = own_evidence['live_title']
+                        own = {k: v for k, v in own_evidence.items() if k != 'summary'} | judge(
+                            own_evidence['summary'], theory['spec'], judged_episode)
                         return evidence_agreement(candidate, own, own_evidence['summary'])
                     except Exception:
                         return False
@@ -205,7 +278,7 @@ class TheoryResolver(gl.Contract):
         record['pending_index'] = index
         record['pending_episode'] = episodes[index] if index < len(episodes) else None
         if terminal == 'WAITING':
-            record['episode_pending'] = {k: result[k] for k in ('revision', 'revision_utc', 'url', 'digest', 'cursor')}
+            record['episode_pending'] = {k: result.get(k, '') for k in ('revision', 'revision_utc', 'url', 'digest', 'cursor')}
             record['episode_pending']['deadline'] = deadline
             record['result']['reason'] = 'No usable summary yet; retry before the episode evidence deadline.'
         else:

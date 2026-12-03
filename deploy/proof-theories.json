@@ -234,17 +234,24 @@
     {
       "id": "scrubs-my-wonderful-life",
       "label": "Live theory",
-      "theory": "In “My Wonderful Life,” J.D. and Dr. Cox resolve the difficult case before the episode ends.",
+      "theory": "J.D. and Dr. Cox resolve the tricky case together by the end of “My Wonderful Life.”",
       "show": "Scrubs",
-      "expirySeason": 1,
+      "expirySeason": 2,
       "episodeTitle": "My Wonderful Life",
       "airDate": "2026-12-09",
-      "settlesAfter": "2026-12-12",
+      "settlesAfter": "2026-12-09",
       "officialSchedule": "https://abc.com/news/991c57c5-6bf2-40ee-bcca-62ee975adbaa/category/1138628",
       "status": "NOT_RUN",
       "proofLinks": [],
       "theoryId": null,
-      "cardTitle": "My Wonderful Life"
+      "cardTitle": "My Wonderful Life",
+      "summaryDeadline": "2026-12-16",
+      "expected": [
+        {
+          "season": 2,
+          "episode": 10
+        }
+      ]
     }
   ],
   "depositCapWei": "1000",
@@ -291,5 +298,10 @@
     "chainId": 61999,
     "rpc": "https://studio.genlayer.com/api"
   },
-  "compileBlockedReason": "Compilation is paused: the deployed TheoryBoard could not parse the Wikipedia Start date template in its first historical compile. No theory or stake was created; do not submit until this parser issue is fixed and redeployed."
+  "plannedDepositsWei": "500",
+  "limits": {
+    "compile": "Schedule-only freeze; upcoming summaries may be empty.",
+    "resolution": "Resolve only a non-empty post-air ShortSummary with a matching frozen season, episode and air date; otherwise WAITING through air date + 7 days, then VOID/refund.",
+    "live": "Scrubs S2E10 is upcoming 9 December 2026; pending until summary availability, VOID/refund if absent by 16 December 2026."
+  }
 }
