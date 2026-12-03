@@ -36,6 +36,8 @@ Scrubs S2E10 “My Wonderful Life” is scheduled for **9 December 2026**. Its c
 
 The final link audit passed **98/98 distinct URLs** using `Mozilla/5.0 PlotArmorLinkAudit/1.0`: 16 canonical contract URLs (address pages and API links; every API record returned `CONTRACT`), 61 canonical transaction URLs (transaction pages and API records; every API record was `FINALIZED`), and 21 other links (HTTP 200). No non-canonical Explorer paths or failed links remained. The audit includes `README.md`, all docs including `portal-fields.json`, and the generated audit report. Full results: `docs/link-audit.json`.
 
+Vercel production deployment `dpl_6unmofZje6jnt2va3YNv8mJt3r62` is **READY** and aliased to [Plot Armor](https://plot-armor-beta.vercel.app). Chrome click-test on that alias passed at 1440x960: direct failed-case loads, historical spoiler reveal, case switching, canonical receipt links, Scrubs' scheduled dates and missing-summary deadline, no wallet requirement, no horizontal overflow or browser errors, and the separate 2 GEN `PAID` PlotPools proof.
+
 ## Submitted contracts
 
 - [PlotMarkets](https://explorer-studio.genlayer.com/address/0xAE26C101532f706265FFc56dbD1C411062E66628) — 0xAE26C101532f706265FFc56dbD1C411062E66628

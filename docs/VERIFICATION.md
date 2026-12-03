@@ -37,7 +37,11 @@ VOID/refund remains **test-only**; no VOID was manufactured. Scrubs S2E10 “My 
 
 ## Checks actually run
 
-Local direct-mode contract tests: 103 passed (Markets 16, Pools 16, Resolver 13, Seasons 5, Theories 53). App tests: 14 passed. TypeScript, ESLint, GenVM lint, and production build passed. GenVM used the local cached runner because the latest-runner metadata lookup failed DNS resolution. Mocked compile judgments checked the frozen range and digest against the pinned pre-air fixtures; the post-air fixtures assert that S6E10 states Jon's parentage, S8E3 states Arya kills the Night King, and S8E5 states the Hound fights the Mountain. Scrubs' pinned pre-air schedule selects S2E10 on 9 December with an empty summary. No transaction was sent by the local tests. Explorer/API audit and production browser verification are recorded below after the final release checks.
+Local direct-mode contract tests: 103 passed (Markets 16, Pools 16, Resolver 13, Seasons 5, Theories 53). App tests: 14 passed. TypeScript, ESLint, GenVM lint, and production build passed. GenVM used the local cached runner because the latest-runner metadata lookup failed DNS resolution. Mocked compile judgments checked the frozen range and digest against the pinned pre-air fixtures; the post-air fixtures assert that S6E10 states Jon's parentage, S8E3 states Arya kills the Night King, and S8E5 states the Hound fights the Mountain. Scrubs' pinned pre-air schedule selects S2E10 on 9 December with an empty summary. No transaction was sent by the local tests.
+
+`npm run verify:theories` completed read-only and reported `INCOMPLETE` as expected: all four deployed source hashes matched, 11 transactions were checked, all seven compile receipts were finalized, the Board was empty, the pool had 0 deposited / 0 reserved of 1,000 wei, and the ABC schedule check found one live Scrubs episode.
+
+The final browser-user-agent link audit passed **98/98 distinct URLs**: 16 canonical contract URLs whose API records were `CONTRACT`, 61 canonical transaction URLs whose API records were `FINALIZED`, and 21 other links returning HTTP 200. No failures or non-canonical Explorer routes remained; details are in `docs/link-audit.json`.
 
 ## Finality and balance procedure
 
@@ -88,8 +92,10 @@ The existing Plot Armor production UI has prior evidence for the 2 GEN paid mark
 
 The latest local production build passes after adding visible compile-failure reasons and receipt links. Fan Theories case browsing does not need a wallet. The Spoiler Shield remains in place for historical propositions, and a failed compile is labeled as having no theory, episode result, or pool.
 
-Production desktop click-test for this build: **pending deployment**. It must verify 1440x960, direct case loads, selection between cases, visible failure receipts without connecting a wallet, and the separate PlotPools paid proof.
+Production desktop click-test passed with Chrome at **1440x960** using `npm run verify:theory-ui -- https://plot-armor-beta.vercel.app`. It covered public manifest access, direct historical and Scrubs loads, spoiler reveal, switching cases and URL state, finalized receipt links, the Dec 9 / Dec 16 live label, and the separate submitted-PlotPools 2 GEN `PAID` proof. Horizontal overflow, console errors, and page errors: none. The browser did not connect a wallet or send a transaction.
 
 ## Operational limits
 
 StudioNet uses simulated GEN. Wikipedia and RPC access can be intermittent; server read budgets are process-local rather than distributed. No Fan Theories case reached a compiled state. VOID/refund remains test-only, and no natural VOID was manufactured. The Portal draft has not been submitted.
+
+Vercel production deployment `dpl_6unmofZje6jnt2va3YNv8mJt3r62` reached **READY** and was aliased to `https://plot-armor-beta.vercel.app` from pushed commit `af9c2049e438bcc775a763bad17a5e76911d6bbb`.
