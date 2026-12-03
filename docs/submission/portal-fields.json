@@ -3,7 +3,7 @@
   "projectName": "Plot Armor",
   "primaryTag": "Gaming",
   "tag1": "Outcome Verification",
-  "tag2": "Prediction Markets",
+  "tag2": "",
   "oneLiner": "Bet on your favourite shows. GenLayer validators read the episode and settle it — spoiler-free.",
   "description": "Plot Armor lets friends predict TV episode plots with spoiler-safe results. PlotMarkets compiles one objective question into frozen rules or rejects it. PlotResolver selects a permanent Wikipedia revision in code, extracts the episode summary, and asks validators for an outcome and a verbatim quote. Agreement covers the evidence digest, outcome and quote. PlotPools owns simulated GEN stakes, refunds and pull claims without an LLM. A 2 GEN payout is proven on the submitted PlotPools, including finalized native credit and exact wallet/pool balance reconciliation. PlotSeasons handles free predictions, points and streaks. Historical rehearsals are owner-only for stakes and excluded from competitive scoring. VOID/refund remains test-only; no natural VOID was manufactured. Source, receipts and resumable verification scripts are public.",
   "howTo": [
@@ -25,10 +25,10 @@
     },
     {
       "heading": "Verify the release",
-      "instruction": "Run npm run verify for finalized receipts, submitted-pool paid state, exact balances and all documentation links. Use npm run settle only when live markets become eligible."
+      "instruction": "Run npm run verify for finalized receipts, submitted-pool paid state, exact balances and all documentation links. Run npm run settle only after checking current finalized state and reviewing eligible evidence."
     }
   ],
-  "expectedOutcome": "A question becomes frozen rules or a rejection. Validators resolve supported outcomes from permanent Wikipedia evidence. The submitted PlotPools has a proven 2 GEN payout with verified native credit and exact balances. VOID/refund is test-only because no natural VOID occurred. Upcoming War settlements remain pending until 25 October and 1 November 2026. Results stay shielded until reveal.",
+  "expectedOutcome": "A question becomes frozen rules or a rejection. Validators resolve supported outcomes from permanent Wikipedia evidence. The submitted PlotPools has a proven 2 GEN payout with verified native credit and exact balances. VOID/refund is test-only because no natural VOID occurred. War eligibility dates (25 October and 1 November 2026) have passed; no settlement was requested in this update. Results stay shielded until reveal.",
   "contractLinks": [
     "https://explorer-studio.genlayer.com/address/0xAE26C101532f706265FFc56dbD1C411062E66628",
     "https://explorer-studio.genlayer.com/address/0x311413A6c4f6534Dfb843E44dBf594d37ecdAf1c",
@@ -42,5 +42,7 @@
     "https://github.com/JWattjr/plot-armor/blob/main/docs/VERIFICATION.md",
     "https://github.com/JWattjr/plot-armor/blob/main/docs/TUTORIAL.md",
     "https://github.com/JWattjr/plot-armor/blob/main/docs/RELEASE_REPORT.md"
-  ]
+  ],
+  "demoUrl": "https://youtu.be/V7k_bC4GmqE",
+  "logoFile": "docs/submission/plot-armor-logo.png"
 }

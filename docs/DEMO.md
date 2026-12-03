@@ -1,13 +1,31 @@
-# Two-minute demo
+# Fan Theories demo — 90 seconds
 
-0:00 — Open Discover without a wallet. Identify StudioNet and simulated GEN. Select a real upcoming episode and show its frozen question, entry cutoff and settlement date.
+**Target runtime: 90 seconds.** Record after the Fan Theories contracts are deployed and the historical replay receipts are finalized. Select the Jon case first; keep the spoiler shield on. Have the Cleganebowl card ready for the final shot. Do not submit new transactions while recording.
 
-0:20 — Open a historical rehearsal. Explain that its known result earns no competitive points. Inspect definitions and deadlines, then choose “I’ve watched — reveal result” to inspect the exact frozen proposition and evidence. Historical proposition wording can itself be a spoiler, so it is shielded too. Open the permanent Wikipedia revision and the settlement receipt. Repeat briefly for YES, NO and multiple choice using the recorded market list.
+## 0:00–0:15 — Set the hook
 
-0:50 — Open Proof and inspect the rejected subjective question. Explain why ambiguity cannot be turned into an arbitrary winner. Describe the retryable UNCLEAR state and the deterministic void/refund deadline; use the real void only if one actually finalized, otherwise clearly show the tests that cover it.
+**Screen:** Open Fan Theories. Sweep over the historical replay shelf and the scheduled Scrubs card.
 
-1:10 — Open market-7 and Proof’s 2 GEN demonstration on the submitted PlotPools. Show PAID, the stake, settlement callback, claim parent, credited native child and exact balance table. Explain that verify_claim records the verified credit directly without another callback. Identify the old 11 wei example as previous-deployment history. Do not imply that a finalized parent alone proves native credit.
+> “Some theories take one episode. Some make you wait years. Plot Armor lets the whole fandom keep score without dropping a spoiler on anyone.”
 
-1:30 — Show Propose a market and My predictions. Free calls require a wallet but no stake. The Activity page tracks reload-safe transaction hashes and distinguishes accepted from finalized success or error.
+## 0:15–0:38 — Let the evidence speak
 
-1:45 — Open the public repository and deploy/proof.json. Show the four contracts and two judgment points. Mention npm run settle for future eligibility and npm run verify:proof for independent read-only verification. The owner submits the Portal draft.
+**Screen:** Open the Jon Snow card. Show the shield, reveal the frozen proposition, then reveal the episode timeline. Briefly point at the NOT_ADDRESSED steps and the final confirmed revision link.
+
+> “Jon’s parentage stays alive through the earlier episodes. Validators check one frozen Wikipedia summary at a time: same source digest, same verdict, and a quote that really appears in the source. Here the finale finally answers it.”
+
+## 0:38–1:05 — Show the money and the scoreboard
+
+**Screen:** Show the finalized pool and paid claim receipt, then the Called it first table. Open the receipt in the StudioNet explorer for a beat.
+
+> “The pool math is ordinary deterministic code. The earlier believer earns more points, and a claim only says PAID after the finalized native transfer is verified. The hashes are right here if you want to check the whole chain of events.”
+
+## 1:05–1:30 — End on the Mountain
+
+**Screen:** Switch to the Hound versus the Mountain card. Reveal the result and leave the frame on the two characters’ names and the confirmed receipt.
+
+> “And yes: Cleganebowl. The Hound versus the Mountain, one episode, one answer. Plot Armor: theories can wait for the plot.”
+
+**End card:** `Fan Theories · StudioNet 61999 · Verify every receipt`
+
+Skip any loading pause with a visible cut. Keep the card labeled **Historical replay** in frame, and do not imply a replay predicts a future episode. Live Scrubs timing remains “settles after 12 December 2026” until the episode and 48-hour evidence delay have passed. VOID/refund is a replay test unless a live theory naturally reaches expiry or its evidence deadline.

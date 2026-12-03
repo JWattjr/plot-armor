@@ -3,6 +3,16 @@
 Website: [Plot Armor](https://plot-armor-beta.vercel.app). Repository: [JWattjr/plot-armor](https://github.com/JWattjr/plot-armor).
 Contract source commit: bcc54890e5bdedc6274245aacc935f7114012089. Recorded market snapshot: 2026-10-19T15:25:36.345732+00:00.
 
+## Fan Theories v1 milestone (2026-12-03)
+
+The new four-contract source package, app section, verified-fee adapter, replay runner, read-only verifier, tutorial, 90-second demo script, and Portal draft are prepared. Local code checks pass; the read-only chain verifier reports blocked because Fan Theories is not deployed. The proof manifest has no new deployed addresses or transaction hashes and records 0 deposits used. The existing four Plot Armor contracts have not been modified or redeployed. The replay plan totals 500 wei, below its 1,000-wei cap.
+
+The new signer preflight found the primary release wallet already funded, but the separate late-believer signer is empty. StudioNet estimates a 788,520,000,011,000-wei normal fee budget and a 7,885,200,000,033,000-wei judgment budget after the required ten-times multiplier. The authorized 1,000-wei funding transfer cannot cover those fees. No Fan Theories transaction has been submitted while this funding gap remains. The Portal draft has not been submitted.
+
+The official ABC schedule lists Scrubs “My Wonderful Life” for 9 December 2026; the app will show “settles after 12 December 2026.” [Official ABC schedule](https://abc.com/news/991c57c5-6bf2-40ee-bcca-62ee975adbaa/category/1138628). Historical VOID/refund is a replay test; no live VOID is manufactured.
+
+The planned “Bran is the Night King” replay was replaced before any write. The S8E3 summary explicitly says Arya kills the Night King but does not directly disprove Bran's identity. The replacement is the documented fan prediction that Jon would kill the Night King; S8E3 explicitly attributes the kill to Arya. [Contemporary report of the Jon prediction](https://www.inquisitr.com/game-of-thrones-spoilers-theroy-jon-snow-daenerys-die/) · [Game of Thrones season 8 summary](https://en.wikipedia.org/wiki/Game_of_Thrones_season_8). The replay has not been run.
+
 ## Submitted contracts
 
 - [PlotMarkets](https://explorer-studio.genlayer.com/address/0xAE26C101532f706265FFc56dbD1C411062E66628) — 0xAE26C101532f706265FFc56dbD1C411062E66628
@@ -12,11 +22,11 @@ Contract source commit: bcc54890e5bdedc6274245aacc935f7114012089. Recorded marke
 
 ## Markets
 
-- market-1: War (TV series), S1 E4, Sing. Live forecast. Resolution: not requested; outcome: pending.
-  Upcoming live settlement eligibility: 2026-10-25T01:00:00.000Z; refund deadline: 2026-11-06T01:00:00.000Z.
+- market-1: War (TV series), S1 E4, Sing. Live forecast. Eligibility date passed; settlement was not requested by this update and is not claimed.
+  First eligible: 2026-10-25T01:00:00.000Z; refund deadline: 2026-11-06T01:00:00.000Z. A read-only StudioNet check on 2026-12-03 returned empty resolver and pool records.
   Compiler metadata: [revision 1380962466](https://en.wikipedia.org/w/index.php?title=War%20(TV%20series)&oldid=1380962466&action=raw).
-- market-2: War (TV series), S1 E5, Every Little Thing She Does. Live forecast. Resolution: not requested; outcome: pending.
-  Upcoming live settlement eligibility: 2026-11-01T01:00:00.000Z; refund deadline: 2026-11-13T01:00:00.000Z.
+- market-2: War (TV series), S1 E5, Every Little Thing She Does. Live forecast. Eligibility date passed; settlement was not requested by this update and is not claimed.
+  First eligible: 2026-11-01T01:00:00.000Z; refund deadline: 2026-11-13T01:00:00.000Z. A read-only StudioNet check on 2026-12-03 returned empty resolver and pool records.
   Compiler metadata: [revision 1380962466](https://en.wikipedia.org/w/index.php?title=War%20(TV%20series)&oldid=1380962466&action=raw).
 - market-3: Breaking Bad, S5 E14, Ozymandias. Historical rehearsal. Resolution: RESOLVED; outcome: YES.
   Compiler metadata: [revision 1378002747](https://en.wikipedia.org/w/index.php?title=Ozymandias%20(Breaking%20Bad)&oldid=1378002747&action=raw).
@@ -104,11 +114,11 @@ The 11 wei PAID example belongs to previous [pool 0xc5f81c02035Baf552bb55b93e3b6
 
 ## Honest limits
 
-VOID/refund is test-only: no natural VOID was manufactured. War live settlements are upcoming on 25 October and 1 November 2026 at 01:00 UTC. No contract was changed or redeployed. The Portal draft has not been submitted.
+VOID/refund is test-only: no natural VOID was manufactured. The War markets' 25 October and 1 November 2026 eligibility dates have passed; the 3 December read returned empty resolver and pool records, and this update did not settle them. No existing contract was changed or redeployed. The Fan Theories contracts have not been deployed, so this milestone is not complete. The Portal draft has not been submitted.
 
 ## Release status
 
-Required release proof is verified.
+The earlier Plot Armor release proof is verified. Fan Theories v1 remains incomplete: its four new contracts have no deployment addresses or receipts, and this milestone has not been submitted to the Portal.
 
 
 Portal field lengths: {"oneLiner":95,"description":841,"expectedOutcome":391}.

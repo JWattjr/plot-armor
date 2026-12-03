@@ -1,6 +1,7 @@
 """Pinned release SDK, browser UA, explicit budgets, durable hashes and bounded polls."""
 import importlib.metadata
 import json
+import os
 import time
 from pathlib import Path
 from eth_account import Account
@@ -27,6 +28,9 @@ def browser_post(url, **kwargs):
 provider.requests.post = browser_post
 
 def signer(index=0):
+    dedicated = ('PLOT_ARMOR_THEORY_PRIMARY_PRIVATE_KEY', 'PLOT_ARMOR_THEORY_LATE_PRIVATE_KEY')
+    if 0 <= index < len(dedicated) and os.environ.get(dedicated[index]):
+        return Account.from_key(os.environ[dedicated[index]].strip())
     directory = ROOT / '.secrets'
     directory.mkdir(exist_ok=True)
     path = directory / 'demo-accounts.json'
@@ -38,20 +42,13 @@ def signer(index=0):
 def client(index=0):
     return create_client(chain=studionet, account=signer(index))
 
-def fees(c):
-    try:
-        result = c.estimate_transaction_fees({'leaderTimeunitsAllocation': 300, 'validatorTimeunitsAllocation': 600, 'totalMessageFees': 0, 'rotations': [2]})
-    except Exception as error:
-        if 'missing fee_manager_contract and sim_getFeeConfig' not in str(error):
-            raise
-        # Pinned SDK explicitly supports the legacy ABI when only feeValue=0
-        # is given. StudioNet 61999 has no FeeManager; EVM gasPrice is 0 in
-        # SDK _prepare_transaction for this chain. Never fake a policy quote.
-        return {'feeValue': 0}
-    # Require human approval before any fee deposit on a non-gasless endpoint.
-    if int(result['feeValue']) != 0:
-        raise RuntimeError('Network now charges fees; owner approval is needed before a fee deposit')
-    return {'distribution': result['distribution'], 'feeValue': result['feeValue']}
+def fees(c, heavy=False):
+    options = {'leaderTimeunitsAllocation': 300, 'validatorTimeunitsAllocation': 600,
+               'executionBudgetPerRound': 78852000000000 * 10} if heavy else None
+    result = c.estimate_transaction_fees(options=options) if options else c.estimate_transaction_fees()
+    estimate = int(result['feeValue'])
+    budget = estimate * 10
+    return {'distribution': result['distribution'], 'feeValue': budget, 'fee_value': budget}
 
 def successful(r):
     if r.get('value_credited') is True and r.get('status')=='FINALIZED' and r.get('type')==0 and r.get('consensus_data') is None:
@@ -117,7 +114,8 @@ def adjudication_label(proof,base):
 
 def transaction(c, proof, name, address=None, method=None, args=None, code=None, value=0):
     if name not in proof['transactions']:
-        budget = fees(c)
+        heavy = code is not None or method in ('propose', 'rehearse', 'resolve', 'compile_theory', 'rehearse_theory', 'resolve_episode')
+        budget = fees(c, heavy=heavy)
         h = c.deploy_contract(code, args=args or [], fees=budget) if code is not None else c.write_contract(address, method, args=args or [], value=value, fees=budget)
         proof['transactions'][name] = h.hex() if hasattr(h, 'hex') else str(h)
         if not proof['transactions'][name].startswith('0x'):

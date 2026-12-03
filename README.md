@@ -22,9 +22,18 @@ flowchart LR
     V --> P
     V --> S
     P --> N[Pull claim and native credit verification]
+    T[Fan theory] --> B[TheoryBoard: compile and freeze]
+    B --> H[Frozen proposition and episode range]
+    H --> Q[TheoryResolver: one dated summary per transaction]
+    Q --> R[CONFIRMED / DEBUNKED / NOT_ADDRESSED / VOID]
+    R --> P2[TheoryPools: BELIEVE / DOUBT]
+    R --> L[TheoristRecord: finalized called-it-first points]
+    P2 --> R2[Verified native pull claim or full refund]
 ```
 
 There are exactly two model judgments: compiling one question and resolving one episode proposition. The pool and leaderboard use no LLM. Each state-changing result becomes usable through a self callback emitted on finality. Compilation exposes only metadata and a code-verified summary path, never plot bodies. Code selects the latest metadata revision at or before proposal time and fetches its permanent oldid. Validators repeat that selection, enforce frozen schema/deadlines, and verify the candidate against their own metadata. Only the resolver receives plot text. Resolver validators independently select/fetch/extract, compare the summary digest and chosen option, and check the leader's verbatim quote.
+
+Fan Theories adds four contracts without replacing the original market flow. `TheoryBoard` freezes a proposition, confirmation and contradiction criteria, and a dated season episode range. `TheoryResolver` moves a theory one episode per transaction until it is confirmed, debunked, or voided. It requires matching evidence digests and verdicts, plus the leader's quote in each validator's own summary; validators may choose different quotes. `TheoryPools` accounts for BELIEVE/DOUBT stakes and claims deterministically, with a 1,000-wei demo cap. `TheoristRecord` reads only finalized results and awards earlier correct entries more points. Historical cards are removed from the initial page payload until explicitly revealed.
 
 ## Run locally
 
@@ -36,7 +45,7 @@ python -m pip install -r requirements.txt
 npm run dev
 ```
 
-Browse port 3134. No environment secrets are needed to browse. Wallet signing happens through an EIP-1193 wallet connected to StudioNet, chain 61999. The Python release account is generated only in ignored `.secrets/demo-accounts.json`. Never publish that directory.
+Browse port 3134. No environment secrets are needed to browse. Existing Plot Armor wallet signing uses an EIP-1193 wallet connected to StudioNet, chain 61999. The Fan Theories release runner reads two dedicated test account keys from ignored `.env`; see `.env.example`. Never publish either secret file.
 
 ```sh
 npm run lint:contract
@@ -46,6 +55,8 @@ npm run lint
 npm test
 npm run build
 ```
+
+For the separate Fan Theories milestone, `python scripts/theories.py preflight` only reads balances and estimates fees. `python scripts/theories.py all` deploys the four new contracts, compiles the recorded replay cases, runs their episode and payout flow, and compiles the scheduled live theory. Hashes persist before polling; rerun the same stage only to resume a saved hash. A finalized failure locks the run. Deposits are cumulatively capped at 1,000 wei. `npm run verify:theories` is read-only, and `npm run submission:milestone` regenerates the Portal draft JSON and prints its field lengths. The Portal is never submitted by code.
 
 Direct mode supports one contract per process: the test script runs each contract test file in a fresh pytest process and stubs `gl.get_contract_at`. It does not emulate multi-validator consensus; real receipts are required in addition.
 
@@ -63,7 +74,7 @@ npm run verify:proof
 
 Hashes persist before polling, and receipt polling uses ten-second intervals. Rerun a stage after interruption; do not blindly send another transaction. `settle` only tries eligible unresolved markets. It does not invent an outcome or send deposits. The first rehearsal compile failed with MAJORITY_DISAGREE; the previous release remains recorded separately in proof history. The repaired compile validator checks a candidate against independent evidence rather than requiring different LLMs to invent identical free-text specs. The final compiler requests ISO timestamps and converts them to Unix seconds in Python; Wikipedia requests use the same explicit browser user agent proven by the access probe.
 
-The submitted PlotPools now has its own owner-approved **2 GEN** stake, settled payout and verified PAID native claim on historical market-7. Exact wallet and pool balances are recorded in `deploy/proof.json`. `npm run verify` checks the current paid state, receipts, native credit, balance reconciliation and all documentation links. The old 11 wei payout is preserved in `previousPoolDemos` as previous-deployment history, with `legacy-` receipt labels; it is not used as proof of the submitted pool.
+The submitted PlotPools has an owner-approved **2 GEN** stake, settled payout and verified PAID native claim on historical market-7. Exact wallet and pool balances are recorded in `deploy/proof.json`. `npm run verify` checks the current paid state, receipts, native credit, balance reconciliation and documentation links. The old 11 wei payout is previous-deployment history; it is not used as proof of the submitted pool.
 
 ## Pool accounting
 
@@ -78,8 +89,8 @@ The initial server payload removes outcomes, evidence quotes, revision URLs, wal
 * Only English Wikipedia episode Plot/Synopsis sections or exact Episode list rows are supported. Unsupported or absent summaries stay retryable and ultimately refund.
 * The earliest eligible revision is selected by code in ascending API order, five revisions per attempt. A cursor advances only after all previous candidates lack a usable summary. Once selected, a revision stays frozen, including when UNCLEAR.
 * Wikipedia facts, schedule changes, delayed summaries, vandalism and model disagreement can prevent settlement. No administrator may choose a winner.
-* Historical rehearsals are labeled, owner-only for GEN stakes, and excluded from competitive points. They use a fifteen-minute entry window after compilation to demonstrate the accounting lifecycle; this exception never applies to live forecasts.
-* `genlayer-js` 1.1.8 uses StudioNet's legacy ABI and has no modern `fees` argument. The wallet adapter supplies explicit EVM gas price. Release calls use `genlayer-py==0.18.0` and explicit protocol fee budgets. A fee-policy change needs a reviewed adapter update.
+* Historical rehearsals are labeled, owner-only for GEN stakes, and excluded from competitive points. Fan Theories demo entries have a 30-minute rehearsal window; this exception never applies to live forecasts.
+* Browser writes use `genlayer-js==2.0.0`; Python scripts use `genlayer-py==0.18.0`. Both estimate StudioNet fees and set `feeValue` to ten times the estimate.
 * Native credits are asynchronous. Verification can remain pending if the protocol RPC is unavailable; funds are never claimed twice based on a timeout alone.
 * Server read limits are per process, with caching and queued requests. They are a convenience throttle, not a distributed rate-limit guarantee across Vercel instances.
 * The project is a StudioNet demonstration with simulated GEN, not a real-money service.
@@ -88,4 +99,4 @@ The initial server payload removes outcomes, evidence quotes, revision URLs, wal
 
 [Portal fields](docs/submission/portal-fields.json) are a draft for the owner. The project never submits them. All explorer URLs come from `lib/explorer.ts`; the read-only verifier checks the explorer API's real CONTRACT and transaction records with a browser user agent.
 
-See [the tutorial](docs/TUTORIAL.md), [two-minute demo](docs/DEMO.md), and [verification report](docs/VERIFICATION.md).
+See [the market tutorial](docs/TUTORIAL.md), [Fan Theories tutorial](docs/TUTORIAL-THEORIES.md), [one-minute demo](docs/DEMO.md), and [verification report](docs/VERIFICATION.md).
