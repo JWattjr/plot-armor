@@ -1,12 +1,12 @@
 {
-  "checkedAt": "2026-12-03T17:44:52.696901+00:00",
+  "checkedAt": "2026-12-03T21:58:29.732162+00:00",
   "scope": "All distinct HTTP URLs in README.md and docs, including portal-fields.json and this report",
   "counts": {
-    "contract": 12,
-    "transaction": 50,
-    "other": 20
+    "contract": 16,
+    "transaction": 61,
+    "other": 21
   },
-  "passed": 82,
+  "passed": 98,
   "failed": 0,
   "results": [
     {
@@ -16,6 +16,7 @@
       "recordVerified": false,
       "files": [
         "docs/RELEASE_REPORT.md",
+        "docs/TUTORIAL-THEORIES.md",
         "docs/VERIFICATION.md",
         "docs/link-audit.json"
       ]
@@ -96,9 +97,6 @@
       "httpStatus": 200,
       "recordVerified": false,
       "files": [
-        "docs/RELEASE_REPORT.md",
-        "docs/TUTORIAL-THEORIES.md",
-        "docs/VERIFICATION.md",
         "docs/link-audit.json"
       ]
     },
@@ -108,8 +106,8 @@
       "httpStatus": 200,
       "recordVerified": true,
       "files": [
-        "docs/RELEASE_REPORT.md",
-        "docs/submission/milestone-v1.json"
+        "docs/VERIFICATION.md",
+        "docs/link-audit.json"
       ]
     },
     {
@@ -142,7 +140,18 @@
       "httpStatus": 200,
       "recordVerified": true,
       "files": [
+        "docs/VERIFICATION.md",
+        "docs/link-audit.json"
+      ]
+    },
+    {
+      "url": "https://explorer-studio.genlayer.com/address/0x84DC0AeeD82aFc59c8dDC79AFc28EE008420434E",
+      "type": "contract",
+      "httpStatus": 200,
+      "recordVerified": true,
+      "files": [
         "docs/RELEASE_REPORT.md",
+        "docs/VERIFICATION.md",
         "docs/submission/milestone-v1.json"
       ]
     },
@@ -171,6 +180,28 @@
       ]
     },
     {
+      "url": "https://explorer-studio.genlayer.com/address/0x994E58A859d4A19CbEE070DC6235b32b515dCbBf",
+      "type": "contract",
+      "httpStatus": 200,
+      "recordVerified": true,
+      "files": [
+        "docs/RELEASE_REPORT.md",
+        "docs/VERIFICATION.md",
+        "docs/submission/milestone-v1.json"
+      ]
+    },
+    {
+      "url": "https://explorer-studio.genlayer.com/address/0xA487dA15601992AD439f14c92f2AD22717A70C25",
+      "type": "contract",
+      "httpStatus": 200,
+      "recordVerified": true,
+      "files": [
+        "docs/RELEASE_REPORT.md",
+        "docs/VERIFICATION.md",
+        "docs/submission/milestone-v1.json"
+      ]
+    },
+    {
       "url": "https://explorer-studio.genlayer.com/address/0xAE26C101532f706265FFc56dbD1C411062E66628",
       "type": "contract",
       "httpStatus": 200,
@@ -189,8 +220,8 @@
       "httpStatus": 200,
       "recordVerified": true,
       "files": [
-        "docs/RELEASE_REPORT.md",
-        "docs/submission/milestone-v1.json"
+        "docs/VERIFICATION.md",
+        "docs/link-audit.json"
       ]
     },
     {
@@ -199,7 +230,18 @@
       "httpStatus": 200,
       "recordVerified": true,
       "files": [
+        "docs/VERIFICATION.md",
+        "docs/link-audit.json"
+      ]
+    },
+    {
+      "url": "https://explorer-studio.genlayer.com/address/0xaD1779D1D5Fd16B84150Fd84FBDC9bc31550ba56",
+      "type": "contract",
+      "httpStatus": 200,
+      "recordVerified": true,
+      "files": [
         "docs/RELEASE_REPORT.md",
+        "docs/VERIFICATION.md",
         "docs/submission/milestone-v1.json"
       ]
     },
@@ -328,9 +370,7 @@
       "httpStatus": 200,
       "recordVerified": true,
       "files": [
-        "docs/RELEASE_REPORT.md",
-        "docs/VERIFICATION.md",
-        "docs/submission/milestone-v1.json"
+        "docs/link-audit.json"
       ]
     },
     {
@@ -342,6 +382,28 @@
         "docs/RELEASE_REPORT.md",
         "docs/VERIFICATION.md",
         "docs/link-audit.json"
+      ]
+    },
+    {
+      "url": "https://explorer-studio.genlayer.com/tx/0x201aa079ba6b8091705e8cd69a1546892e85cc0fa1b94eab640e9424f1381189",
+      "type": "transaction",
+      "httpStatus": 200,
+      "recordVerified": true,
+      "files": [
+        "docs/RELEASE_REPORT.md",
+        "docs/VERIFICATION.md",
+        "docs/submission/milestone-v1.json"
+      ]
+    },
+    {
+      "url": "https://explorer-studio.genlayer.com/tx/0x21ea11534fc78ee6e19b8920c235364e67270345f188bd94418b76af2533a900",
+      "type": "transaction",
+      "httpStatus": 200,
+      "recordVerified": true,
+      "files": [
+        "docs/RELEASE_REPORT.md",
+        "docs/VERIFICATION.md",
+        "docs/submission/milestone-v1.json"
       ]
     },
     {
@@ -385,6 +447,17 @@
       ]
     },
     {
+      "url": "https://explorer-studio.genlayer.com/tx/0x46a56a0a0f308c5a670ba14d2eb8c6b2db7a2c12b640e266e1fb83ce7bec8125",
+      "type": "transaction",
+      "httpStatus": 200,
+      "recordVerified": true,
+      "files": [
+        "docs/RELEASE_REPORT.md",
+        "docs/VERIFICATION.md",
+        "docs/submission/milestone-v1.json"
+      ]
+    },
+    {
       "url": "https://explorer-studio.genlayer.com/tx/0x489262bdd3fdb0d24b29adc2fbda5aab4c97f6bba610ea20c6c9804157ba00bd",
       "type": "transaction",
       "httpStatus": 200,
@@ -393,6 +466,17 @@
         "docs/RELEASE_REPORT.md",
         "docs/VERIFICATION.md",
         "docs/link-audit.json"
+      ]
+    },
+    {
+      "url": "https://explorer-studio.genlayer.com/tx/0x504feb81750f38ad614d3c2b65d02f7ef2e7381698292c6575e5b5f0bc0c3688",
+      "type": "transaction",
+      "httpStatus": 200,
+      "recordVerified": true,
+      "files": [
+        "docs/RELEASE_REPORT.md",
+        "docs/VERIFICATION.md",
+        "docs/submission/milestone-v1.json"
       ]
     },
     {
@@ -432,8 +516,7 @@
       "httpStatus": 200,
       "recordVerified": true,
       "files": [
-        "docs/RELEASE_REPORT.md",
-        "docs/submission/milestone-v1.json"
+        "docs/link-audit.json"
       ]
     },
     {
@@ -445,6 +528,17 @@
         "docs/RELEASE_REPORT.md",
         "docs/VERIFICATION.md",
         "docs/link-audit.json"
+      ]
+    },
+    {
+      "url": "https://explorer-studio.genlayer.com/tx/0x756ff5d4181407a97f16b12e9c40a5c1a8b8ecee9a398ac0e55af1021771f2cb",
+      "type": "transaction",
+      "httpStatus": 200,
+      "recordVerified": true,
+      "files": [
+        "docs/RELEASE_REPORT.md",
+        "docs/VERIFICATION.md",
+        "docs/submission/milestone-v1.json"
       ]
     },
     {
@@ -571,6 +665,17 @@
       ]
     },
     {
+      "url": "https://explorer-studio.genlayer.com/tx/0xa7d165fab5b1ed981b6ce3204113b5862ba40b9b9c966f282dbb9d683b6faabc",
+      "type": "transaction",
+      "httpStatus": 200,
+      "recordVerified": true,
+      "files": [
+        "docs/RELEASE_REPORT.md",
+        "docs/VERIFICATION.md",
+        "docs/submission/milestone-v1.json"
+      ]
+    },
+    {
       "url": "https://explorer-studio.genlayer.com/tx/0xae7a64135a36e332beb70792f574aa81bc377b904c9a43675b165f139534624e",
       "type": "transaction",
       "httpStatus": 200,
@@ -578,6 +683,17 @@
       "files": [
         "docs/RELEASE_REPORT.md",
         "docs/link-audit.json"
+      ]
+    },
+    {
+      "url": "https://explorer-studio.genlayer.com/tx/0xb02cec58767e0e32a71d2970fa3b8c33370bdcff5c5c5b6a1decbadd9ce27a7a",
+      "type": "transaction",
+      "httpStatus": 200,
+      "recordVerified": true,
+      "files": [
+        "docs/RELEASE_REPORT.md",
+        "docs/VERIFICATION.md",
+        "docs/submission/milestone-v1.json"
       ]
     },
     {
@@ -643,13 +759,23 @@
       ]
     },
     {
-      "url": "https://explorer-studio.genlayer.com/tx/0xd0ff3be50b4c014f1b361f948258b2cb5c80a5dd4002c97e838a0b3bff8403ab",
+      "url": "https://explorer-studio.genlayer.com/tx/0xd09a40b64d78a6788071fac27761eb6db5f33bea8d16cfd6d492230041618633",
       "type": "transaction",
       "httpStatus": 200,
       "recordVerified": true,
       "files": [
         "docs/RELEASE_REPORT.md",
+        "docs/VERIFICATION.md",
         "docs/submission/milestone-v1.json"
+      ]
+    },
+    {
+      "url": "https://explorer-studio.genlayer.com/tx/0xd0ff3be50b4c014f1b361f948258b2cb5c80a5dd4002c97e838a0b3bff8403ab",
+      "type": "transaction",
+      "httpStatus": 200,
+      "recordVerified": true,
+      "files": [
+        "docs/link-audit.json"
       ]
     },
     {
@@ -658,8 +784,7 @@
       "httpStatus": 200,
       "recordVerified": true,
       "files": [
-        "docs/RELEASE_REPORT.md",
-        "docs/submission/milestone-v1.json"
+        "docs/link-audit.json"
       ]
     },
     {
@@ -668,8 +793,7 @@
       "httpStatus": 200,
       "recordVerified": true,
       "files": [
-        "docs/RELEASE_REPORT.md",
-        "docs/submission/milestone-v1.json"
+        "docs/link-audit.json"
       ]
     },
     {
@@ -681,6 +805,17 @@
         "docs/RELEASE_REPORT.md",
         "docs/VERIFICATION.md",
         "docs/link-audit.json"
+      ]
+    },
+    {
+      "url": "https://explorer-studio.genlayer.com/tx/0xd4038418e465e5726534f04c0f66fb0abf66017379621dabcf4f836b2532ba08",
+      "type": "transaction",
+      "httpStatus": 200,
+      "recordVerified": true,
+      "files": [
+        "docs/RELEASE_REPORT.md",
+        "docs/VERIFICATION.md",
+        "docs/submission/milestone-v1.json"
       ]
     },
     {
@@ -744,6 +879,17 @@
       ]
     },
     {
+      "url": "https://explorer-studio.genlayer.com/tx/0xf4c953b8ae6c9398c50eae03d3dcb4c4f7ad56b86ecd6c9bb1370af6b41935c6",
+      "type": "transaction",
+      "httpStatus": 200,
+      "recordVerified": true,
+      "files": [
+        "docs/RELEASE_REPORT.md",
+        "docs/VERIFICATION.md",
+        "docs/submission/milestone-v1.json"
+      ]
+    },
+    {
       "url": "https://explorer-studio.genlayer.com/tx/0xf94cb25fc2b7099f985576444bcf39847bfeea1c038d78e6d2a2539df598de49",
       "type": "transaction",
       "httpStatus": 200,
@@ -751,6 +897,17 @@
       "files": [
         "docs/RELEASE_REPORT.md",
         "docs/link-audit.json"
+      ]
+    },
+    {
+      "url": "https://explorer-studio.genlayer.com/tx/0xf9e50b3517a4a195c5f1494fca0f77e7fec2cd99becba96f0939f32ecce7cb99",
+      "type": "transaction",
+      "httpStatus": 200,
+      "recordVerified": true,
+      "files": [
+        "docs/RELEASE_REPORT.md",
+        "docs/VERIFICATION.md",
+        "docs/submission/milestone-v1.json"
       ]
     },
     {
@@ -849,14 +1006,20 @@
       ]
     },
     {
+      "url": "https://www.detpress.com/abc/pressrelease/scrubs-my-wonderful-life-12-9/",
+      "type": "other",
+      "httpStatus": 200,
+      "recordVerified": false,
+      "files": [
+        "docs/TUTORIAL-THEORIES.md"
+      ]
+    },
+    {
       "url": "https://www.inquisitr.com/game-of-thrones-spoilers-theroy-jon-snow-daenerys-die/",
       "type": "other",
       "httpStatus": 200,
       "recordVerified": false,
       "files": [
-        "docs/RELEASE_REPORT.md",
-        "docs/TUTORIAL-THEORIES.md",
-        "docs/VERIFICATION.md",
         "docs/link-audit.json"
       ]
     },

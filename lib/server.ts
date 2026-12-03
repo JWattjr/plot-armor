@@ -18,12 +18,23 @@ export function theoryProof():Record<string,unknown>{
 }
 export function publicTheoryProof(revealCase?:string,revealEpisode?:string):Record<string,unknown>{
  const manifest=JSON.parse(JSON.stringify(theoryProof())) as Record<string,unknown>;
+ const failures=manifest.failedTransactions as Record<string,Record<string,unknown>>|undefined;
+ const runs=manifest.caseRuns as Record<string,Record<string,unknown>>|undefined;
  for(const key of ['cases','liveCases']){
   const cases=manifest[key];
   if(!Array.isArray(cases))continue;
   manifest[key]=cases.map((value)=>{
    if(!value||typeof value!=='object')return value;
    const item={...(value as Record<string,unknown>)};
+   const id=String(item.id??'');
+   const run=runs?.[id];
+   const failureLabel=String(run?.failedTransaction??Object.keys(failures??{}).find(label=>label.includes(id))??'');
+   const recordedFailure=failures?.[failureLabel];
+   const failureHash=String(run?.failedHash??recordedFailure?.hash??'');
+   if(item.status==='FAILED'&&/^0x[\da-f]{64}$/i.test(failureHash)){
+    item.failure={stage:'compile',hash:failureHash,result:String(run?.result??recordedFailure?.result??'FINALIZED_ERROR'),reason:String(run?.reason??recordedFailure?.reason??'The compile finalized without creating an on-chain theory.')};
+    item.proofLinks=[{label:'Finalized compile receipt',hash:failureHash}];
+   }
    const historical=String(item.label??'').toLowerCase().includes('historical')||String(item.label??'').toLowerCase().includes('replay');
    const terminal=['CONFIRMED','DEBUNKED','VOID','REJECTED'].includes(String(item.status??''));
    const shielded=historical||key==='cases'||terminal;

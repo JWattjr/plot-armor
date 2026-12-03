@@ -1,8 +1,9 @@
 """Resumable Fan Theories deployment and one-time StudioNet replay runner.
 
-Hashes are written before polling. Rerun the same stage only to resume a saved
-hash; finalized failures are recorded and block all later writes.
+Hashes are written before polling. A finalized failure locks its transaction label
+and its case, while independent cases continue once each.
 """
+import base64
 import hashlib
 import json
 import os
@@ -63,11 +64,118 @@ def address(p, name):
     return value
 
 
-def check_failure_lock(p):
+def check_failure_lock(p, label):
     failures = p.get('failedTransactions', {})
-    if failures:
-        first = next(iter(failures.items()))
-        raise RuntimeError('A finalized transaction failed and is locked against resubmission: ' + str(first))
+    if label in failures:
+        raise RuntimeError('Refusing to rerun finalized failure ' + label + ': ' + str(failures[label]))
+
+
+def case_transaction_labels(p, case_id):
+    prefixes = (
+        'compile-' + case_id, 'prepare-' + case_id + '-', 'deposit-' + case_id + '-',
+        'resolve-' + case_id + '-', 'settle-' + case_id, 'claim-' + case_id + '-',
+        'verify-' + case_id + '-', 'record-' + case_id,
+    )
+    return {label: tx_hash for label, tx_hash in p.get('transactions', {}).items()
+            if any(label == prefix or label.startswith(prefix) for prefix in prefixes)}
+
+
+def mark_case_problem(p, item, error):
+    case_id = item['id']
+    reason = str(error)
+    transactions = case_transaction_labels(p, case_id)
+    failed = [label for label in transactions if label in p.get('failedTransactions', {})]
+    failure_details = {}
+    if failed:
+        label = failed[0]
+        receipt_name = ''.join(ch if ch.isalnum() or ch in '_.-' else '-' for ch in label)
+        receipt_path = ROOT / ('deploy/receipts/theories-' + receipt_name + '.json')
+        if receipt_path.is_file():
+            receipt = json.loads(receipt_path.read_text(encoding='utf8'))
+            consensus = receipt.get('consensus_data') or {}
+            leader = (consensus.get('leader_receipt') or [{}])[0]
+            if not leader:
+                rounds = (receipt.get('consensus_history') or {}).get('consensus_results', [])
+                leader = ((rounds[-1].get('leader_result') or [{}])[0] if rounds else {})
+            leader_result = ''
+            try:
+                leader_result = base64.b64decode(leader.get('result', '')).decode('utf8', 'replace').lstrip('\x00\x01')
+            except Exception:
+                pass
+            execution = receipt.get('txExecutionResultName')
+            result = receipt.get('result_name', receipt.get('resultName'))
+            if leader_result.startswith('[EXPECTED]'):
+                reason = ('Finalized ' + str(result) + ' with a fail-closed contract validation error: ' +
+                          leader_result + '. No theory state was read back; this case was not retried.')
+                failure_details['leaderError'] = leader_result
+            else:
+                reason = ('Transaction finalized with ' + str(result) + '; validators did not accept the leader compile judgment. ' +
+                          'No theory was created; this case was not retried.')
+            failure_details.update({'execution': execution, 'result': result,
+                                    'receiptFile': 'deploy/receipts/theories-' + receipt_name + '.json'})
+            p['failedTransactions'][label].update(failure_details)
+    pending = [label for label in transactions
+               if p.get('transactionStates', {}).get(label) == 'SUBMITTED' and label not in failed]
+    waiting_for_summary = 'Evidence is unavailable.' in reason
+    status = 'PENDING' if pending or waiting_for_summary else 'FAILED'
+    run = p.setdefault('caseRuns', {}).setdefault(case_id, {})
+    run.update({'status': status, 'reason': reason, 'caseTransactions': transactions})
+    if status == 'PENDING':
+        run['pendingTransactions'] = pending
+    else:
+        run['failedAt'] = datetime.now(timezone.utc).isoformat()
+        if failed:
+            label = failed[0]
+            run.update({'failedTransaction': label, 'failedHash': transactions[label],
+                        'result': p['failedTransactions'][label].get('result'),
+                        **failure_details})
+            p.setdefault('receiptFiles', {})[label] = failure_details.get(
+                'receiptFile', 'deploy/receipts/theories-' + label + '.json')
+    item['status'] = status
+    item['failure'] = reason
+    if case_id == 'jon-parentage':
+        dependent = p.setdefault('verificationCases', [{}])[0]
+        dependent.update({'status': 'NOT_RUN', 'blockedBy': case_id, 'reason': reason})
+    save(p)
+    print('CASE_' + status, case_id, json.dumps({'reason': reason, 'transactions': transactions}), flush=True)
+    return status
+
+
+def verify_frozen_schedule(item, spec):
+    expected = item.get('expectedFrozenRange')
+    if expected:
+        episodes = spec.get('episodes', [])
+        numbers = [int(row.get('episode', -1)) for row in episodes]
+        wanted = list(range(int(expected['start']), int(expected['end']) + 1))
+        if numbers != wanted:
+            raise RuntimeError('Compiled episode range differs from the pinned expected range for ' + item['id'])
+        if spec.get('episode_range') != {'season': int(item['expirySeason']),
+                                         'start': wanted[0], 'end': wanted[-1]}:
+            raise RuntimeError('Compiled range metadata does not match its frozen rows for ' + item['id'])
+    fixture = item.get('preAirFixture')
+    if fixture:
+        from urllib.parse import quote
+        fixture_root = ROOT / 'tests/fixtures'
+        meta = json.loads((fixture_root / (fixture + '.json')).read_text(encoding='utf8'))
+        raw_text = (fixture_root / (fixture + '.wiki')).read_text(encoding='utf8')[:65000]
+        expected_digest = hashlib.sha256(raw_text.encode('utf8')).hexdigest()
+        if (spec.get('article') != meta.get('title')
+                or int(spec.get('source_revision', 0)) != int(meta.get('revision', 0))
+                or spec.get('source_digest') != expected_digest):
+            raise RuntimeError('Compiled article, pinned revision, or digest differs from the verified fixture for ' + item['id'])
+        expected_url = ('https://en.wikipedia.org/w/index.php?title=' + quote(meta['title'], safe='') +
+                        '&oldid=' + str(meta['revision']) + '&action=raw')
+        if spec.get('source_url') != expected_url:
+            raise RuntimeError('Compiled source URL does not identify its pinned revision for ' + item['id'])
+    air_date = item.get('expectedAirDate')
+    if air_date:
+        from datetime import date
+        expected_day = date.fromisoformat(air_date)
+        matching = [row for row in spec.get('episodes', [])
+                    if int(row.get('season', -1)) == int(item['expirySeason'])
+                    and int(row.get('episode', -1)) == int(item.get('expectedEpisode', -1))]
+        if len(matching) != 1 or datetime.fromtimestamp(int(matching[0]['air_utc']), timezone.utc).date() != expected_day:
+            raise RuntimeError('Compiled episode air date differs from the verified schedule for ' + item['id'])
 
 
 def prepare_redeployment(p):
@@ -119,7 +227,7 @@ def status_final(receipt):
 
 
 def write_tx(c, p, label, *, contract=None, method=None, args=None, value=0, code=None, constructor_args=None, heavy=False, signer_index=0):
-    check_failure_lock(p)
+    check_failure_lock(p, label)
     failures = p.setdefault('failedTransactions', {})
     if label in failures:
         raise RuntimeError('Refusing to rerun finalized failure ' + label)
@@ -257,6 +365,7 @@ def compile_case(c, p, item, historical=True):
     run.update({'status': 'COMPILED', 'theoryId': theory_id})
     save(p)
     if expected_status == 'ACTIVE':
+        verify_frozen_schedule(item, result['spec'])
         expected = [row for row in item.get('expected', []) if 'season' in row]
         episode_rows = result['spec']['episodes']
         for row in expected:
@@ -291,7 +400,7 @@ def stake(c, p, item, plan):
             save(p)
             raise RuntimeError('AUTHORIZED DEPOSIT CAP WOULD BE EXCEEDED; no deposit was sent')
         deposits[label] = {'case': case_id, 'role': role, 'amountWei': str(amount), 'status': 'RESERVED'}
-        p['depositsUsedWei'] = str(used + amount)
+        p['depositsReservedWei'] = str(reserved + amount)
         save(p)
     row = deposits[label]
     ticket = row.get('ticket')
@@ -327,6 +436,8 @@ def stake(c, p, item, plan):
         row['hash'] = p.get('transactions', {}).get(label)
         p['depositsUsedWei'] = str(sum(int(entry['amountWei']) for entry in deposits.values()
                                        if entry.get('status') == 'FINALIZED_SUCCESS'))
+        p['depositsReservedWei'] = str(sum(int(entry['amountWei']) for entry in deposits.values()
+                                           if entry.get('status') == 'RESERVED'))
         save(p)
         record_balance(p, case_id, 'after-deposit', role, account.address, pool_address, c, amount)
         return
@@ -337,14 +448,17 @@ def stake(c, p, item, plan):
     record_balance(p, case_id, 'before-deposit', role, account.address, pool_address, c, amount)
     write_tx(c, p, label, contract=pool_address, method='deposit', args=[ticket], value=amount,
              signer_index=0 if role == 'primary' else 1)
+    row['status'] = 'FINALIZED_SUCCESS'
+    row['hash'] = p['transactions'][label]
+    p['depositsUsedWei'] = str(sum(int(entry['amountWei']) for entry in deposits.values()
+                                   if entry.get('status') == 'FINALIZED_SUCCESS'))
+    p['depositsReservedWei'] = str(sum(int(entry['amountWei']) for entry in deposits.values()
+                                       if entry.get('status') == 'RESERVED'))
+    save(p)
     ticket_data = read(c, pool_address, 'get_ticket', [ticket])
     after_pool = read(c, pool_address, 'get_pool', [theory_id])
     if not ticket_data.get('used') or int(after_pool.get('total', 0)) != before_total + amount:
         raise RuntimeError('Finalized deposit did not match its ticket and exact pool balance increase.')
-    row['status'] = 'FINALIZED_SUCCESS'
-    row['hash'] = p['transactions'][label]
-    p['depositsUsedWei'] = str(sum(int(entry['amountWei']) for entry in deposits.values() if entry.get('status') == 'FINALIZED_SUCCESS'))
-    save(p)
     record_balance(p, case_id, 'after-deposit', role, account.address, pool_address, c, amount)
 
 
@@ -467,45 +581,59 @@ def settle_claims(c, p, item, record):
 
 
 def replay_cases(c, p):
-    check_failure_lock(p)
+    compiled_cases = []
     for item in p.get('cases', []):
-        if item.get('expectedStatus') == 'REJECTED':
+        prior_status = p.get('caseRuns', {}).get(item['id'], {}).get('status')
+        if prior_status == 'FAILED' or item.get('status') == 'FAILED':
+            print('CASE_SKIPPED_FAILED', item['id'], 'saved failure is not retried', flush=True)
+            continue
+        if prior_status == 'COMPLETE':
+            print('CASE_SKIPPED_COMPLETE', item['id'], flush=True)
+            continue
+        try:
             result = compile_case(c, p, item, historical=True)
-            item['status'] = result['status']
-            p.setdefault('caseRuns', {}).setdefault(item['id'], {}).update({'status': 'COMPLETE', 'theoryId': item['theoryId']})
-            save(p)
-        else:
-            result = compile_case(c, p, item, historical=True)
-            if result.get('status') != 'ACTIVE':
-                raise RuntimeError('Historical theory did not compile active: ' + item['id'])
-            if not item.get('stakePlan'):
-                item['status'] = 'ACTIVE'
+            expected_status = item.get('expectedStatus', 'ACTIVE')
+            if result.get('status') != expected_status:
+                raise RuntimeError('Historical theory did not compile as expected ' + expected_status + ': ' + item['id'])
+            if expected_status == 'REJECTED' or not item.get('stakePlan'):
                 p.setdefault('caseRuns', {}).setdefault(item['id'], {}).update({
-                    'status': 'COMPLETE', 'theoryId': item['theoryId'], 'terminal': 'COMPILE_ONLY'})
+                    'status': 'COMPLETE', 'theoryId': item.get('theoryId'),
+                    'terminal': 'COMPILE_ONLY' if expected_status == 'ACTIVE' else 'REJECTED'})
                 save(p)
-    plans = [(item, plan) for item in p['cases'] for plan in item.get('stakePlan', [])]
-    # Stakes are prepared before long evidence runs so rehearsal windows overlap.
-    for item, plan in plans:
-        if item['id'] in ('vague-rejected', 'injection-ignored'):
+                item['status'] = expected_status
+            else:
+                compiled_cases.append(item)
+        except Exception as error:
+            mark_case_problem(p, item, error)
+
+    # Complete the small, authorized stakes only for cases whose read-back passed.
+    for item in compiled_cases:
+        if p.get('caseRuns', {}).get(item['id'], {}).get('status') == 'PENDING':
             continue
-        if item['id'] == 'jon-parentage' and int(plan['episode']) != 8:
+        try:
+            for plan in item.get('stakePlan', []):
+                if item['id'] == 'jon-parentage' and int(plan['episode']) != 8:
+                    continue
+                stake(c, p, item, plan)
+        except Exception as error:
+            mark_case_problem(p, item, error)
+
+    for item in compiled_cases:
+        if p.get('caseRuns', {}).get(item['id'], {}).get('status') in ('FAILED', 'PENDING'):
             continue
-        stake(c, p, item, plan)
-    terminals = {}
-    for item in p['cases']:
-        if item.get('expectedStatus') == 'REJECTED' or not item.get('stakePlan'):
-            continue
-        # Jon's second entry is for E9, after its E8 NOT_ADDRESSED result.
-        if item['id'] == 'jon-parentage':
-            record = resolve(c, p, item, stop_after=1)
-            if record.get('status') not in ('CONFIRMED', 'DEBUNKED', 'VOID'):
-                next_plan = next(plan for plan in item['stakePlan'] if int(plan['episode']) == 9)
-                stake(c, p, item, next_plan)
+        try:
+            # Jon's second entry is after the first NOT_ADDRESSED episode.
+            if item['id'] == 'jon-parentage':
+                record = resolve(c, p, item, stop_after=1)
+                if record.get('status') not in ('CONFIRMED', 'DEBUNKED', 'VOID'):
+                    next_plan = next(plan for plan in item['stakePlan'] if int(plan['episode']) == 9)
+                    stake(c, p, item, next_plan)
+                    record = resolve(c, p, item)
+            else:
                 record = resolve(c, p, item)
-        else:
-            record = resolve(c, p, item)
-        terminals[item['id']] = record
-        settle_claims(c, p, item, record)
+            settle_claims(c, p, item, record)
+        except Exception as error:
+            mark_case_problem(p, item, error)
     p['casesRunAt'] = datetime.now(timezone.utc).isoformat()
     p['depositsUsedWei'] = str(sum(int(row['amountWei']) for row in p.get('deposits', {}).values() if row.get('status') == 'FINALIZED_SUCCESS'))
     save(p)
@@ -523,6 +651,25 @@ def replay_cases(c, p):
                                  'hash': check['receipt']}]
                                if check.get('receipt') else [])
         save(p)
+    update_case_completion(p)
+
+
+def update_case_completion(p):
+    rows = [(item['id'], p.get('caseRuns', {}).get(item['id'], {}).get('status', item.get('status', 'NOT_RUN')))
+            for item in p.get('cases', [])]
+    rows.extend((item.get('id', 'theorist-record-earliest-believer'), item.get('status', 'NOT_RUN'))
+                for item in p.get('verificationCases', []))
+    rows.extend((item['id'], p.get('caseRuns', {}).get(item['id'], {}).get('status', item.get('status', 'NOT_RUN')))
+                for item in p.get('liveCases', []))
+    completed = [name for name, status in rows if status == 'COMPLETE']
+    failed = [name for name, status in rows if status == 'FAILED']
+    pending = [name for name, status in rows if status == 'PENDING']
+    not_run = [name for name, status in rows if status not in ('COMPLETE', 'FAILED', 'PENDING')]
+    total = len(rows)
+    p['caseCompletion'] = {'completed': len(completed), 'total': total,
+                           'percent': (len(completed) * 100 // total) if total else 0,
+                           'failed': failed, 'pending': pending, 'notRun': not_run}
+    save(p)
 
 
 def compile_live(c, p):
@@ -530,16 +677,24 @@ def compile_live(c, p):
     if len(live) not in (1, 2):
         raise RuntimeError('Configure one or two official-schedule live theory cases.')
     for item in live:
-        if item.get('theoryId'):
-            state = read(c, address(p, 'TheoryBoard'), 'get_theory', [item['theoryId']])
-        else:
-            state = compile_case(c, p, item, historical=False)
-        if state.get('status') != 'ACTIVE' or not state.get('accepted'):
-            raise RuntimeError('Live theory did not finalize as active: ' + item['id'])
-        item['status'] = state['status']
-        item['theoryId'] = item.get('theoryId') or read(c, address(p, 'TheoryBoard'), 'get_latest_theory', [account_for('primary').address.lower()])
-        item['compiled'] = state.get('spec')
-        save(p)
+        if p.get('caseRuns', {}).get(item['id'], {}).get('status') == 'FAILED':
+            print('CASE_SKIPPED_FAILED', item['id'], 'saved failure is not retried', flush=True)
+            continue
+        try:
+            if item.get('theoryId'):
+                state = read(c, address(p, 'TheoryBoard'), 'get_theory', [item['theoryId']])
+            else:
+                state = compile_case(c, p, item, historical=False)
+            if state.get('status') != 'ACTIVE' or not state.get('accepted'):
+                raise RuntimeError('Live theory did not finalize as active: ' + item['id'])
+            item['status'] = state['status']
+            item['theoryId'] = item.get('theoryId') or read(c, address(p, 'TheoryBoard'), 'get_latest_theory', [account_for('primary').address.lower()])
+            item['compiled'] = state.get('spec')
+            p.setdefault('caseRuns', {}).setdefault(item['id'], {}).update({'status': 'COMPLETE', 'theoryId': item['theoryId'], 'terminal': 'LIVE_PENDING'})
+            save(p)
+        except Exception as error:
+            mark_case_problem(p, item, error)
+    update_case_completion(p)
 
 
 def preflight(c, p):
@@ -567,8 +722,6 @@ def main():
     p = load_proof()
     if stage in ('deploy', 'all'):
         prepare_redeployment(p)
-    if stage != 'preflight':
-        check_failure_lock(p)
     primary, late = account_for('primary'), account_for('late')
     if primary.address.lower() == late.address.lower():
         raise SystemExit('Primary and late leaderboard accounts must be different signers.')

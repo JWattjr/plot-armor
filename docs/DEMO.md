@@ -1,35 +1,35 @@
 # Fan Theories demo — 60 seconds
 
-**Target runtime: one minute.** Use the finalized historical cards; make no transactions while recording. Keep the spoiler shield on until the Jon card is selected. Do not imply the live Scrubs case has settled.
+**Target runtime: one minute.** Browse only; send no transactions. Report the failed replay honestly and show the separate verified PlotPools payout.
 
-## 0:00–0:08 — The idea
+## 0:00–0:12 — Introduce the feature
 
-**Screen:** Open Fan Theories and show the replay shelf plus the scheduled Scrubs card.
+**Screen:** Open Fan Theories at desktop size. Keep the spoiler shield on and show the case list.
 
-> “Plot Armor lets a fandom keep a theory alive across episodes, with the evidence hidden until you choose to reveal it.”
+> “Fan Theories freezes an episode schedule before a prediction. Later, each episode needs a matching air date and a non-empty summary before validators can judge it.”
 
-## 0:08–0:25 — One episode at a time
+## 0:12–0:28 — Show the recorded result
 
-**Screen:** Select Jon Snow’s lineage. Reveal the card and show the earlier `NOT_ADDRESSED` steps, then S6E10’s confirmed result, source quote, and revision link.
+**Screen:** Select two historical cases. Show the failed compile status and receipt links without revealing plot summaries.
 
-> “The schedule freezes before the next episode. Afterward, validators judge one non-empty episode summary at a time. Jon’s parentage stays unresolved until the finale states it.”
+> “This replay did not produce a result. Six historical compiles finalized with validator disagreement, so there are no Fan Theories stakes or payouts to claim. The saved receipts make each failure checkable.”
 
-## 0:25–0:42 — Receipts and payouts
+## 0:28–0:39 — Explain the live schedule
 
-**Screen:** Show the Jon BELIEVE pool, paid-claim read-back, and Called it first table. Briefly open the receipt link.
+**Screen:** Select the Scrubs schedule case and show December 9 and the December 16 summary deadline.
 
-> “The pool uses deterministic code. This historical replay is labeled as a replay, and the earlier believer ranks ahead. A claim reaches PAID only after its native transfer is verified.”
+> “Scrubs ‘My Wonderful Life’ is scheduled for December 9. Its compile failed, so this is not an on-chain card. A future card must wait for a real post-air summary; no summary by December 16 means VOID with refunds.”
 
-## 0:42–0:54 — Another result
+## 0:39–0:55 — Show the separate payout proof
 
-**Screen:** Select the Hound versus the Mountain, reveal S8E5, and show the source-backed confirmation. Keep the historical label visible.
+**Screen:** Open the Plot Armor market-7 proof page. Show the 2 GEN PAID state and the claim/native-transfer receipts.
 
-> “The Hound and the Mountain meet in S8E5. The quote and finalized receipt point back to the episode source.”
+> “Separately, the submitted PlotPools has a verified 2 GEN native payout. The claim reached PAID only after the transfer was credited and verified.”
 
-## 0:54–1:00 — Live, still pending
+## 0:55–1:00 — Close
 
-**Screen:** Select “My Wonderful Life.” Keep the scheduled date and summary deadline visible.
+**Screen:** Keep the paid proof and Explorer link visible.
 
-> “Scrubs S2E10 is scheduled for December 9. It stays pending until a non-empty summary is available; otherwise it refunds as VOID by December 16.”
+> “Every result links to its receipt. Fan Theories replay completion: zero of eight.”
 
-**End card:** `Fan Theories · StudioNet 61999 · Check every receipt`
+**End card:** `Plot Armor · StudioNet 61999 · Receipts over claims`

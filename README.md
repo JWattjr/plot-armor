@@ -56,7 +56,7 @@ npm test
 npm run build
 ```
 
-For the separate Fan Theories milestone, `python scripts/theories.py preflight` only reads balances and estimates fees. `python scripts/theories.py all` archives the parser-failed deployment set, deploys all four linked contracts, runs each historical case once, and compiles the scheduled live theory without resolving it early. Hashes persist before polling; rerun the same stage only to resume a saved hash. A finalized failure locks the run. Deposits are cumulatively capped at 1,000 wei. `npm run verify:theories` is read-only, and `npm run submission:milestone` regenerates the Portal draft JSON and prints field lengths. The Portal is never submitted by code.
+For the separate Fan Theories milestone, `python scripts/theories.py preflight` only reads balances and estimates fees. `python scripts/theories.py all` deploys the four linked contracts, runs each historical compile once, and attempts the scheduled live compile without resolving it early. Hashes persist before polling; an interrupted poll resumes the same hash. A finalized failed case is locked and never resubmitted; independent cases continue. Deposits are cumulatively capped at 1,000 wei. `npm run verify:theories` is read-only, and `npm run submission:milestone` regenerates the milestone JSON and prints field lengths. The Portal is never submitted by code.
 
 Direct mode supports one contract per process: the test script runs each contract test file in a fresh pytest process and stubs `gl.get_contract_at`. It does not emulate multi-validator consensus; real receipts are required in addition.
 
@@ -94,6 +94,7 @@ The initial server payload removes outcomes, evidence quotes, revision URLs, wal
 * Browser writes use `genlayer-js==2.0.0`; Python scripts use `genlayer-py==0.18.0`. Both estimate StudioNet fees and set `feeValue` to ten times the estimate.
 * Native credits are asynchronous. Verification can remain pending if the protocol RPC is unavailable; funds are never claimed twice based on a timeout alone.
 * Server read limits are per process, with caching and queued requests. They are a convenience throttle, not a distributed rate-limit guarantee across Vercel instances.
+* The 3 December 2026 Fan Theories replay finalized seven compile failures (six historical and one live); no theory, pool entry, or live Scrubs card was created. The separate submitted PlotPools 2 GEN claim is proven. Fan Theories cases remain incomplete.
 * The project is a StudioNet demonstration with simulated GEN, not a real-money service.
 
 ## Submission

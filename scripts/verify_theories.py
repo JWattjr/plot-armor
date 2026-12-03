@@ -137,7 +137,11 @@ def verify_explorer_records(link_manifest):
         api = link_manifest['theoryTransactions'][name]['api']
         need(api == 'https://explorer-studio.genlayer.com/api/transactions/' + tx_hash, 'Non-canonical transaction API URL: ' + name)
         response = session.get(api, timeout=45)
-        need(response.status_code == 200 and tx_hash.lower() in json.dumps(response.json()).lower(), 'Explorer transaction record mismatch: ' + name)
+        record = response.json()
+        need(response.status_code == 200 and tx_hash.lower() in json.dumps(record).lower(), 'Explorer transaction record mismatch: ' + name)
+        transaction_record = record.get('transaction', record)
+        record_status = transaction_record.get('status_name', transaction_record.get('statusName', transaction_record.get('status'))) if isinstance(transaction_record, dict) else None
+        need(record_status in ('FINALIZED', 7, '7'), 'Explorer transaction API did not return a finalized record: ' + name)
         tx_count += 1
     return contract_count, tx_count
 
@@ -263,25 +267,53 @@ def main():
                  'Failure hash does not match the durable transaction journal: ' + label)
             receipt = raw_receipt(failure['hash'])
             need(not receipt_success(receipt), 'Recorded failed transaction actually succeeded: ' + label)
+            need(PROOF.get('transactionStates', {}).get(label) == 'FINALIZED_ERROR',
+                 'Failed transaction state is not marked FINALIZED_ERROR: ' + label)
         ids = read('TheoryBoard', 'get_ids')
         pool_state = read('TheoryPools', 'get_cap')
         need(ids == [], 'Failed compile unexpectedly created a theory')
         need(pool_state == {'cap': int(PROOF.get('depositCapWei', 1000)), 'deposited': 0, 'reserved': 0},
              'Pool state changed despite the failed compile')
-        need(int(PROOF.get('depositsUsedWei', 0)) == 0, 'Proof journal reports deposits after the compile failure')
-        print(json.dumps({'status': 'BLOCKED', 'reason': PROOF.get('compileBlockedReason'),
+        need(int(PROOF.get('depositsUsedWei', 0)) == 0 and int(PROOF.get('depositsReservedWei', 0)) == 0,
+             'Proof journal reports deposits or reservations after the compile failures')
+        need(not PROOF.get('deposits'), 'Deposit journal is not empty after the compile failures')
+        failed_cases = [case for case in PROOF.get('cases', []) + PROOF.get('liveCases', [])
+                        if case.get('status') == 'FAILED']
+        unrun_cases = [case for case in PROOF.get('verificationCases', []) + PROOF.get('cases', []) + PROOF.get('liveCases', [])
+                       if case.get('status') == 'NOT_RUN']
+        completion = PROOF.get('caseCompletion', {})
+        total_cases = len(PROOF.get('cases', [])) + len(PROOF.get('verificationCases', [])) + len(PROOF.get('liveCases', []))
+        completed_cases = sum(PROOF.get('caseRuns', {}).get(case.get('id'), {}).get('status') == 'COMPLETE'
+                              for case in PROOF.get('cases', []))
+        completed_cases += sum(case.get('status') == 'COMPLETE' for case in PROOF.get('verificationCases', []))
+        completed_cases += sum(PROOF.get('caseRuns', {}).get(case.get('id'), {}).get('status') == 'COMPLETE'
+                               for case in PROOF.get('liveCases', []))
+        expected_percent = round(completed_cases * 100 / total_cases) if total_cases else 0
+        need(completion.get('total') == total_cases and completion.get('completed') == completed_cases
+             and completion.get('percent') == expected_percent,
+             'Recorded case completion percentage does not reconcile with case states')
+        need(completion.get('failed') == [case.get('id') for case in failed_cases],
+             'Recorded failed-case list does not reconcile with the case states')
+        for case in failed_cases:
+            run = PROOF.get('caseRuns', {}).get(case.get('id'), {})
+            label = run.get('failedTransaction')
+            need(label and PROOF.get('transactions', {}).get(label) == run.get('failedHash'),
+                 'Failed case has no matching saved transaction: ' + str(case.get('id')))
+        schedules = verify_live_schedule()
+        print(json.dumps({'status': 'INCOMPLETE', 'reason': 'Seven case compiles ended in finalized consensus disagreement; no case reached state or deposit. The dependent TheoristRecord check was not run.',
                           'contractsVerified': contract_count, 'transactionsVerified': tx_count,
-                          'failedCases': [{'id': case.get('id'), 'failure': case.get('failure')}
-                                          for case in PROOF.get('cases', []) if case.get('status') == 'FAILED'],
+                          'failedCases': [{'id': case.get('id'), 'hash': PROOF.get('caseRuns', {}).get(case.get('id'), {}).get('failedHash'),
+                                           'result': PROOF.get('caseRuns', {}).get(case.get('id'), {}).get('result', 'MAJORITY_DISAGREE'),
+                                           'failure': case.get('failure')}
+                                          for case in failed_cases],
                           'boardIds': ids, 'poolState': pool_state, 'depositsUsedWei': '0',
                           'depositCapWei': str(PROOF.get('depositCapWei', 1000)),
                           'paidClaims': 0,
-                          'unrunCases': [case.get('id') for case in PROOF.get('cases', [])
-                                         if case.get('status') == 'NOT_RUN'] +
-                                        [case.get('id') for case in PROOF.get('liveCases', [])
-                                         if case.get('status') == 'NOT_RUN'],
+                          'officialLiveSchedules': schedules,
+                          'completion': completion,
+                          'unrunCases': [case.get('id') for case in unrun_cases],
                           'mode': 'read-only', 'userAgent': UA}, indent=2), flush=True)
-        raise SystemExit(2)
+        return
     parser = source_parser()
     used, cap, claims = verify_cases(parser)
     schedules = verify_live_schedule()

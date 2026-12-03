@@ -15,6 +15,7 @@
     "settle": "python scripts/release.py settle",
     "verify:proof": "python scripts/verify_proof.py",
     "verify:theories": "python scripts/verify_theories.py",
+    "verify:theory-ui": "node scripts/verify-theory-ui.mjs",
     "verify": "python scripts/verify_proof.py && python scripts/audit_links.py",
     "submission:milestone": "node --import tsx scripts/milestone-v1.ts",
     "lint:contract": "python scripts/lint_contracts.py"

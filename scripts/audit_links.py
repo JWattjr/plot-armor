@@ -14,7 +14,6 @@ def inventory():
     found={}
     for path in [ROOT/'README.md',*(ROOT/'docs').rglob('*')]:
         if not path.is_file() or path.suffix.lower() not in ('.md','.json','.txt'):continue
-        if path.resolve()==REPORT.resolve():continue
         content=path.read_text(encoding='utf-8-sig',errors='replace')
         for href in re.findall(r'\]\(([^)\s]+)\)',content):
             if not href.startswith(('http:','https:','#','mailto:')):
@@ -31,6 +30,10 @@ def inventory():
 def main():
     session=requests.Session();session.headers['User-Agent']='Mozilla/5.0 PlotArmorLinkAudit/1.0'
     session.mount('https://',HTTPAdapter(max_retries=Retry(total=2,backoff_factor=2,status_forcelist=[429,500,502,503,504],allowed_methods=['GET'])))
+    def transaction_status(record):
+        transaction_record=record.get('transaction',record) if isinstance(record,dict) else {}
+        if not isinstance(transaction_record,dict):return None
+        return transaction_record.get('status_name',transaction_record.get('statusName',transaction_record.get('status')))
     rows=[];counts={'contract':0,'transaction':0,'other':0};failures=[]
     for url,files in sorted(inventory().items()):
         kind='other';target=url;expected=None
@@ -51,7 +54,10 @@ def main():
             response=session.get(target,timeout=45)
             assert response.status_code==200,f'HTTP {response.status_code}'
             if kind=='contract':assert response.json().get('type')=='CONTRACT','Record is not CONTRACT'
-            elif kind=='transaction':assert expected.lower() in json.dumps(response.json()).lower(),'Transaction record mismatch'
+            elif kind=='transaction':
+                record=response.json()
+                assert expected.lower() in json.dumps(record).lower(),'Transaction record mismatch'
+                assert transaction_status(record)=='FINALIZED','Explorer transaction API record is not FINALIZED'
             rows.append({'url':url,'type':kind,'httpStatus':200,'recordVerified':kind!='other','files':sorted(files)})
             print('PASS',kind,url,flush=True)
         except Exception as error:

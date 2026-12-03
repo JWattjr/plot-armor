@@ -1,6 +1,6 @@
 # Fan Theories: implementation tutorial
 
-Fan Theories lets viewers carry a claim forward one episode at a time. The app labels historical replays, protects completed plot evidence behind a reveal, and keeps scheduled live cases pending until their evidence is available. Four StudioNet contracts support the feature; the existing Plot Armor contracts remain unchanged.
+Fan Theories is designed to carry a claim forward one episode at a time. The app labels historical replays and protects plot evidence behind a reveal. A live case remains pending after a successful compile until eligible evidence is available. Four StudioNet contracts support the feature; the existing Plot Armor contracts remain unchanged.
 
 ## Compile and freeze the schedule
 
@@ -24,15 +24,17 @@ Once the resolver has a terminal result and the latest entry cutoff has passed, 
 
 ## Historical cases and live schedule
 
-The historical replay set includes Jon Snow's parentage through S6E10, the Hound and the Mountain in S8E5, a source-supported Night King prediction contradicted in S8E3, a vague theory rejected at compile, a prompt-injection theory whose instructions are ignored, and a theory that remains unresolved through expiry and refunds. A seventh check verifies that the earliest correct believer ranks above the late believer. The S8E3 article summary says Arya kills the Night King; it does not directly disprove “Bran is the Night King.” The replay therefore uses the documented prediction that Jon would kill the Night King and records that substitution explicitly.
+The intended replay set covers Jon Snow's parentage through S6E10, the Hound and the Mountain in S8E5, a source-supported Night King prediction contradicted in S8E3, a vague theory, prompt injection, expiry/refund, and the earliest-believer leaderboard rule. “Bran is the Night King” was replaced before any transaction because the S8E3 summary says Arya kills the Night King but does not disprove Bran's identity. The substitute is the documented prediction that Jon would kill the Night King.
 
-ABC lists Scrubs S2E10, “My Wonderful Life,” for **9 December 2026**. The live card stays pending until a matching post-air row has a non-empty summary. If no summary is available by **16 December 2026**, the result is `VOID` with refunds. No early result is recorded. [Official ABC schedule](https://abc.com/news/991c57c5-6bf2-40ee-bcca-62ee975adbaa/category/1138628) · [ABC episode synopsis](https://www.detpress.com/abc/pressrelease/scrubs-my-wonderful-life-12-9/).
+**Actual replay result, 3 December 2026:** six historical compile attempts and one live compile finalized as `MAJORITY_DISAGREE`. None created a theory, stake, payout, or resolution. The leaderboard case was not run because the Jon theory was not created. Each failed case is locked to its saved receipt; no failed transaction was retried. Case completion is **0/8 (0%)**. Current addresses, reasons, and receipts are listed in `docs/VERIFICATION.md` and `deploy/proof-theories.json`.
+
+ABC lists Scrubs S2E10, “My Wonderful Life,” for **9 December 2026**. Its compile attempt failed, so there is no on-chain live card. If a card is compiled later, it must wait for a matching post-air row with a non-empty summary; if none is available by **16 December 2026**, the result is `VOID` with refunds. No early result is recorded. [Official ABC schedule](https://abc.com/news/991c57c5-6bf2-40ee-bcca-62ee975adbaa/category/1138628) · [ABC episode synopsis](https://www.detpress.com/abc/pressrelease/scrubs-my-wonderful-life-12-9/).
 
 ## The leaderboard and the app
 
 `TheoristRecord.record_finalized` reads the board, resolver, and pool. It accepts only finalized terminal results and a pool whose terminal matches the resolver. Correct entries earn 100 points plus one point for each episode between the entry and resolution, so an earlier correct call outranks a later one. VOID refunds never earn points.
 
-Open **Fan Theories** to browse without a wallet. Historical cards start shielded: the initial payload hides their proposition, timeline, quotes, revision links, expected outcomes, and transaction references. Reveal fetches one selected card. The page separates recorded proof from live finalized reads, and the global spoiler control clears revealed content. A wallet is needed only to compile a theory or enter a live pool.
+Open **Fan Theories** to browse the recorded case attempts without a wallet. Historical propositions and quotes remain behind the spoiler shield until a viewer reveals a specific episode. The Scrubs schedule is shown as a failed compile attempt, not a created on-chain card. The app never fabricates an outcome when Wikipedia has not written one. The separate market page distinguishes recorded proof from a fresh finalized StudioNet read.
 
 ## Reproduce and verify
 
