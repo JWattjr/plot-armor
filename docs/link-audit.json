@@ -1,13 +1,13 @@
 {
-  "checkedAt": "2026-12-03T13:22:10.462446+00:00",
+  "checkedAt": "2026-12-03T13:28:37.325161+00:00",
   "scope": "All distinct HTTP URLs in README.md and docs, including portal-fields.json and this report",
   "counts": {
     "contract": 8,
     "transaction": 45,
     "other": 20
   },
-  "passed": 72,
-  "failed": 1,
+  "passed": 73,
+  "failed": 0,
   "results": [
     {
       "url": "https://abc.com/news/991c57c5-6bf2-40ee-bcca-62ee975adbaa/category/1138628",
@@ -16,7 +16,8 @@
       "recordVerified": false,
       "files": [
         "docs/RELEASE_REPORT.md",
-        "docs/VERIFICATION.md"
+        "docs/VERIFICATION.md",
+        "docs/link-audit.json"
       ]
     },
     {
@@ -97,7 +98,8 @@
       "files": [
         "docs/RELEASE_REPORT.md",
         "docs/TUTORIAL-THEORIES.md",
-        "docs/VERIFICATION.md"
+        "docs/VERIFICATION.md",
+        "docs/link-audit.json"
       ]
     },
     {
@@ -703,6 +705,16 @@
       ]
     },
     {
+      "url": "https://github.com/JWattjr/plot-armor/blob/main/docs/TUTORIAL-THEORIES.md",
+      "type": "other",
+      "httpStatus": 200,
+      "recordVerified": false,
+      "files": [
+        "README.md",
+        "docs/link-audit.json"
+      ]
+    },
+    {
       "url": "https://github.com/JWattjr/plot-armor/blob/main/docs/TUTORIAL.md",
       "type": "other",
       "httpStatus": 200,
@@ -753,7 +765,8 @@
       "files": [
         "docs/RELEASE_REPORT.md",
         "docs/TUTORIAL-THEORIES.md",
-        "docs/VERIFICATION.md"
+        "docs/VERIFICATION.md",
+        "docs/link-audit.json"
       ]
     },
     {
@@ -762,18 +775,10 @@
       "httpStatus": 200,
       "recordVerified": false,
       "files": [
+        "docs/link-audit.json",
         "docs/submission/portal-fields.json"
       ]
     }
   ],
-  "failures": [
-    {
-      "url": "https://github.com/JWattjr/plot-armor/blob/main/docs/TUTORIAL-THEORIES.md",
-      "type": "other",
-      "error": "HTTP 404",
-      "files": [
-        "README.md"
-      ]
-    }
-  ]
+  "failures": []
 }
