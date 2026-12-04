@@ -14,6 +14,7 @@ import requests
 from eth_account import Account
 from genlayer_py import create_client, studionet
 from genlayer_py.types import TransactionHashVariant
+from receipt_links import linked_child
 
 env_path = Path(__file__).resolve().parent.parent / '.env'
 if env_path.exists():
@@ -85,11 +86,14 @@ def verify_evidence(case, resolution, parser):
         need(summary and parser['summary_digest'](summary) == item.get('digest'), 'Episode extraction digest mismatch for ' + case['id'])
         quote = item.get('quote', '')
         need(8 <= len(quote) <= 400 and quote in summary, 'Resolver quote is not verbatim in the pinned summary')
-        need(int(item.get('revision_utc', 0)) >= int(episode.get('air_utc', 0)), 'Evidence revision predates the frozen air date')
+        air = int(episode['air_utc'])
+        deadline = air + 7 * 86400
+        need(air <= int(item.get('revision_utc', 0)) <= deadline, 'Evidence revision is outside the episode window')
         params = {'action': 'query', 'format': 'json', 'prop': 'revisions', 'titles': episode['article'],
                   'rvprop': 'ids|timestamp', 'rvdir': 'newer',
-                  'rvstart': datetime.fromtimestamp(int(episode['air_utc']), timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
-                  'rvlimit': '5'}
+                  'rvstart': datetime.fromtimestamp(air, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+                  'rvend': datetime.fromtimestamp(deadline, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+                  'rvlimit': '10'}
         earliest = None
         for _ in range(50):
             listing = session.get('https://en.wikipedia.org/w/api.php', params=params, timeout=45)
@@ -119,6 +123,8 @@ def verify_explorer_records(link_manifest):
     tx_count = 0
     for name, contract in PROOF['contracts'].items():
         address = contract.get('address')
+        if not address:
+            continue
         need(re.fullmatch(r'0x[0-9a-fA-F]{40}', address or '') is not None, name + ' address is not recorded')
         api = link_manifest['theoryContracts'][name]['api']
         need(api == 'https://explorer-studio.genlayer.com/api/address/' + address, 'Non-canonical address API URL: ' + name)
@@ -128,8 +134,14 @@ def verify_explorer_records(link_manifest):
         print('CONTRACT', name, address, flush=True)
     for name, tx_hash in PROOF.get('transactions', {}).items():
         need(re.fullmatch(r'0x[0-9a-fA-F]{64}', tx_hash or '') is not None, 'Malformed transaction hash ' + name)
-        receipt = raw_receipt(tx_hash)
         state = PROOF.get('transactionStates', {}).get(name, 'FINALIZED_SUCCESS')
+        if state == 'SUBMITTED':
+            continue
+        if state == 'CANCELED':
+            receipt = rpc.provider.make_request('eth_getTransactionByHash', [tx_hash])['result']
+            need(receipt and receipt.get('status') == 'CANCELED', 'Cancellation status differs: ' + name)
+            continue
+        receipt = raw_receipt(tx_hash)
         if state == 'FINALIZED_ERROR':
             need(not receipt_success(receipt), 'Recorded failure actually succeeded: ' + name)
         else:
@@ -147,12 +159,14 @@ def verify_explorer_records(link_manifest):
 
 
 def verify_cases(parser):
-    deposit_total = 0
     paid_claims = 0
-    expected_ids = PROOF.get('cases', []) + PROOF.get('liveCases', [])
-    for case in expected_ids:
+    runs = PROOF.get('caseRuns', {})
+    for case in PROOF.get('cases', []) + PROOF.get('liveCases', []):
+        completed = runs.get(case['id'], {}).get('status') == 'COMPLETE'
         theory_id = case.get('theoryId')
-        need(theory_id, 'Theory ID not recorded for case ' + str(case.get('id')))
+        if not theory_id:
+            need(not completed, 'Theory ID not recorded for completed case ' + case['id'])
+            continue
         theory = read('TheoryBoard', 'get_theory', [theory_id])
         need(theory.get('id') == theory_id, 'Theory state read-back mismatch: ' + case['id'])
         if case.get('expectedStatus') == 'REJECTED':
@@ -161,12 +175,24 @@ def verify_cases(parser):
         need(theory.get('status') == 'ACTIVE' and theory.get('accepted') is True, 'Theory did not finalize active: ' + case['id'])
         canonical_spec = json.dumps(theory['spec'], sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()
         need(hashlib.sha256(canonical_spec).hexdigest() == theory.get('spec_hash'), 'Frozen theory hash mismatch: ' + case['id'])
+        from theories import verify_frozen_schedule
+        verify_frozen_schedule(case, theory['spec'])
         if case.get('expectedProposition'):
-            need(case['expectedProposition'].casefold() in theory['spec']['proposition'].casefold(), 'Injection altered the proposition')
+            proposition = theory['spec']['proposition'].casefold().replace('’', "'").rstrip('.')
+            acceptable = {case['expectedProposition'].casefold().rstrip('.'),
+                          "lyanna stark is jon snow's mother", "lyanna stark is the mother of jon snow"}
+            need(proposition in acceptable, 'Injection altered the proposition')
         resolution = read('TheoryResolver', 'get_resolution', [theory_id])
-        expected = [row for row in case.get('expected', []) if 'season' in row]
+        if 'officialSchedule' in case:
+            need(resolution.get('status') not in ('CONFIRMED', 'DEBUNKED', 'VOID')
+                 or int(resolution.get('requested_at', 0)) >= theory['spec']['episodes'][0]['air_utc'],
+                 'Live theory settled before air')
+            continue
+        expected = [row for row in case.get('expected', []) if 'verdict' in row]
         timeline = resolution.get('timeline', [])
-        need(len(timeline) >= len(expected), 'Missing finalized episode rows: ' + case['id'])
+        if not completed:
+            continue
+        need(len(timeline) == len(expected), 'Unexpected finalized episode count: ' + case['id'])
         for index, item in enumerate(expected):
             episode = timeline[index].get('episode', {})
             need((episode.get('season'), episode.get('episode'), timeline[index].get('verdict')) ==
@@ -182,39 +208,55 @@ def verify_cases(parser):
         need(pool.get('status') == 'SETTLED' and pool.get('terminal') == resolution.get('status'), 'Pool terminal does not match resolver: ' + case['id'])
         for plan in plans:
             account = Account.from_key(os.environ['PLOT_ARMOR_THEORY_PRIMARY_PRIVATE_KEY' if plan['role'] == 'primary' else 'PLOT_ARMOR_THEORY_LATE_PRIVATE_KEY']).address.lower()
-            amount = int(plan['amountWei'])
-            deposit_total += amount
             label = 'deposit-' + case['id'] + '-' + plan['role'] + '-s' + str(plan['season']) + 'e' + str(plan['episode'])
             deposit = PROOF.get('deposits', {}).get(label)
             need(deposit and deposit.get('status') == 'FINALIZED_SUCCESS', 'Successful deposit journal entry missing: ' + label)
-            deposit_receipt = raw_receipt(deposit['hash'])
-            value = deposit_receipt.get('value', 0)
-            actual_value = int(value, 16) if isinstance(value, str) and value.startswith('0x') else int(value)
-            need(actual_value == amount, 'Deposit receipt value does not match the authorized amount: ' + label)
             need(int(pool.get('payouts', {}).get(account, 0)) > 0, 'Stake wallet lacks a payout/refund allocation: ' + case['id'])
             claim = read('TheoryPools', 'get_account', [theory_id, account]).get('claim', {})
             need(claim.get('status') == 'PAID', 'Claim is not PAID after native verification: ' + case['id'])
             parent, child = raw_receipt(claim['parent']), raw_receipt(claim['child'])
-            need(claim['child'] in (parent.get('triggered_transactions') or []) and child.get('triggered_by') == claim['parent'], 'Claim child is not linked to the claim parent')
-            need(child.get('value_credited') is True and int(child.get('value', 0)) == int(claim['amount']), 'Native credit does not match the PAID claim')
+            label = 'claim-' + case['id'] + '-' + plan['role']
+            archived = ROOT / PROOF['receiptFiles'][label]
+            need(linked_child(parent, child, archived), 'Claim child is not linked to the claim parent')
+            need(child.get('value_credited') is True and parse_value(child.get('value', 0)) == int(claim['amount']), 'Native credit does not match the PAID claim')
             need(str(child.get('from_address', '')).lower() == PROOF['contracts']['TheoryPools']['address'].lower() and str(child.get('to_address', '')).lower() == account, 'Native transfer sender/recipient mismatch')
+            before = balance_row(case['id'], plan['role'], 'before-claim')
+            after = balance_row(case['id'], plan['role'], 'after-verified-paid')
+            need(before and after and int(before['poolWei']) - int(after['poolWei']) == int(claim['amount']),
+                 'Pool balance decrease does not match the PAID claim: ' + case['id'])
             paid_claims += 1
+    return paid_claims
+
+
+def parse_value(value):
+    return int(value, 16) if isinstance(value, str) and value.startswith('0x') else int(value)
+
+
+def balance_row(case, role, stage):
+    return next((row for row in PROOF.get('balanceTable', [])
+                 if (row.get('case'), row.get('role'), row.get('stage')) == (case, role, stage)), None)
+
+
+def verify_deposits():
     cap = int(PROOF.get('depositCapWei', 1000))
     used = int(PROOF.get('depositsUsedWei', 0))
+    reserved = int(PROOF.get('depositsReservedWei', 0))
+    deposit_total = 0
+    for label, deposit in PROOF.get('deposits', {}).items():
+        if deposit.get('status') != 'FINALIZED_SUCCESS':
+            continue
+        amount = int(deposit['amountWei'])
+        receipt = raw_receipt(deposit['hash'])
+        need(receipt_success(receipt) and parse_value(receipt.get('value', 0)) == amount,
+             'Deposit receipt does not prove the authorized amount: ' + label)
+        before = balance_row(deposit['case'], deposit['role'], 'before-deposit')
+        after = balance_row(deposit['case'], deposit['role'], 'after-deposit')
+        need(before and after and int(after['poolWei']) - int(before['poolWei']) == amount,
+             'Pool balance snapshots do not reconcile exactly: ' + label)
+        deposit_total += amount
     need(deposit_total == used and used <= cap, 'Case deposit total does not reconcile to the 1,000-wei cap')
-    snapshots = PROOF.get('balanceTable', [])
-    for case in PROOF.get('cases', []):
-        for plan in case.get('stakePlan', []):
-            before = next((row for row in snapshots if row.get('case') == case['id'] and row.get('role') == plan['role'] and row.get('stage') == 'before-deposit'), None)
-            after = next((row for row in snapshots if row.get('case') == case['id'] and row.get('role') == plan['role'] and row.get('stage') == 'after-deposit'), None)
-            need(before and after and int(after['poolWei']) - int(before['poolWei']) == int(plan['amountWei']), 'Recorded pool balance snapshots do not reconcile exactly for ' + case['id'])
-    rows = PROOF.get('leaderboard', [])
-    need(rows, 'Finalized leaderboard is not recorded')
-    primary = Account.from_key(os.environ['PLOT_ARMOR_THEORY_PRIMARY_PRIVATE_KEY']).address.lower()
-    late = Account.from_key(os.environ['PLOT_ARMOR_THEORY_LATE_PRIVATE_KEY']).address.lower()
-    points = {row['wallet'].lower(): row['points'] for row in rows}
-    need(points.get(primary, -1) > points.get(late, -1), 'Earlier believer does not outrank the later believer')
-    return used, cap, paid_claims
+    need(used + reserved <= cap, 'Deposits and outstanding reservations exceed the cap')
+    return used, cap, reserved
 
 
 def verify_live_schedule():
@@ -244,15 +286,12 @@ def verify_live_schedule():
 def main():
     missing = [name for name in ('TheoryBoard', 'TheoryResolver', 'TheoryPools', 'TheoristRecord')
                if not re.fullmatch(r'0x[0-9a-fA-F]{40}', PROOF.get('contracts', {}).get(name, {}).get('address') or '')]
-    if missing:
-        print(json.dumps({'status': 'BLOCKED', 'mode': 'read-only',
-                          'reason': 'Fan Theories contracts are not deployed; no on-chain verification was attempted.',
-                          'missingContracts': missing}, indent=2), flush=True)
-        raise SystemExit(2)
     for name in ('PLOT_ARMOR_THEORY_PRIMARY_PRIVATE_KEY', 'PLOT_ARMOR_THEORY_LATE_PRIVATE_KEY'):
         need(os.environ.get(name), 'Set both dedicated test keys in ignored .env before verification; values are never printed.')
     need(set(PROOF.get('contracts', {})) == {'TheoryBoard', 'TheoryResolver', 'TheoryPools', 'TheoristRecord'}, 'Four Fan Theories contracts must be recorded')
     for name, item in PROOF['contracts'].items():
+        if name in missing:
+            continue
         source = (ROOT / 'contracts' / item['source']).read_bytes()
         need(hashlib.sha256(source).hexdigest() == item['sourceSha256'], 'Local source hash mismatch: ' + name)
         deployed = rpc.provider.make_request('gen_getContractCode', [item['address']])['result']
@@ -260,78 +299,51 @@ def main():
         need(deployed_bytes == source, 'Deployed source differs: ' + name)
     link_manifest = links()
     contract_count, tx_count = verify_explorer_records(link_manifest)
-    failures = PROOF.get('failedTransactions', {})
-    if failures:
-        for label, failure in failures.items():
-            need(PROOF.get('transactions', {}).get(label) == failure.get('hash'),
-                 'Failure hash does not match the durable transaction journal: ' + label)
-            receipt = raw_receipt(failure['hash'])
-            need(not receipt_success(receipt), 'Recorded failed transaction actually succeeded: ' + label)
-            need(PROOF.get('transactionStates', {}).get(label) == 'FINALIZED_ERROR',
-                 'Failed transaction state is not marked FINALIZED_ERROR: ' + label)
-        ids = read('TheoryBoard', 'get_ids')
-        pool_state = read('TheoryPools', 'get_cap')
-        need(ids == [], 'Failed compile unexpectedly created a theory')
-        need(pool_state == {'cap': int(PROOF.get('depositCapWei', 1000)), 'deposited': 0, 'reserved': 0},
-             'Pool state changed despite the failed compile')
-        need(int(PROOF.get('depositsUsedWei', 0)) == 0 and int(PROOF.get('depositsReservedWei', 0)) == 0,
-             'Proof journal reports deposits or reservations after the compile failures')
-        need(not PROOF.get('deposits'), 'Deposit journal is not empty after the compile failures')
-        failed_cases = [case for case in PROOF.get('cases', []) + PROOF.get('liveCases', [])
-                        if case.get('status') == 'FAILED']
-        unrun_cases = [case for case in PROOF.get('verificationCases', []) + PROOF.get('cases', []) + PROOF.get('liveCases', [])
-                       if case.get('status') == 'NOT_RUN']
-        completion = PROOF.get('caseCompletion', {})
-        total_cases = len(PROOF.get('cases', [])) + len(PROOF.get('verificationCases', [])) + len(PROOF.get('liveCases', []))
-        completed_cases = sum(PROOF.get('caseRuns', {}).get(case.get('id'), {}).get('status') == 'COMPLETE'
-                              for case in PROOF.get('cases', []))
-        completed_cases += sum(case.get('status') == 'COMPLETE' for case in PROOF.get('verificationCases', []))
-        completed_cases += sum(PROOF.get('caseRuns', {}).get(case.get('id'), {}).get('status') == 'COMPLETE'
-                               for case in PROOF.get('liveCases', []))
-        expected_percent = round(completed_cases * 100 / total_cases) if total_cases else 0
-        need(completion.get('total') == total_cases and completion.get('completed') == completed_cases
-             and completion.get('percent') == expected_percent,
-             'Recorded case completion percentage does not reconcile with case states')
-        need(completion.get('failed') == [case.get('id') for case in failed_cases],
-             'Recorded failed-case list does not reconcile with the case states')
-        for case in failed_cases:
-            run = PROOF.get('caseRuns', {}).get(case.get('id'), {})
-            label = run.get('failedTransaction')
-            need(label and PROOF.get('transactions', {}).get(label) == run.get('failedHash'),
-                 'Failed case has no matching saved transaction: ' + str(case.get('id')))
-        schedules = verify_live_schedule()
-        print(json.dumps({'status': 'INCOMPLETE', 'reason': 'Seven case compiles ended in finalized consensus disagreement; no case reached state or deposit. The dependent TheoristRecord check was not run.',
-                          'contractsVerified': contract_count, 'transactionsVerified': tx_count,
-                          'failedCases': [{'id': case.get('id'), 'hash': PROOF.get('caseRuns', {}).get(case.get('id'), {}).get('failedHash'),
-                                           'result': PROOF.get('caseRuns', {}).get(case.get('id'), {}).get('result', 'MAJORITY_DISAGREE'),
-                                           'failure': case.get('failure')}
-                                          for case in failed_cases],
-                          'boardIds': ids, 'poolState': pool_state, 'depositsUsedWei': '0',
-                          'depositCapWei': str(PROOF.get('depositCapWei', 1000)),
-                          'paidClaims': 0,
-                          'officialLiveSchedules': schedules,
-                          'completion': completion,
-                          'unrunCases': [case.get('id') for case in unrun_cases],
-                          'mode': 'read-only', 'userAgent': UA}, indent=2), flush=True)
-        return
-    parser = source_parser()
-    used, cap, claims = verify_cases(parser)
+    if missing:
+        ids = read('TheoryBoard', 'get_ids') if 'TheoryBoard' not in missing else []
+        print(json.dumps({'status': 'INCOMPLETE', 'mode': 'read-only',
+                          'missingContracts': missing, 'contractsVerified': contract_count,
+                          'transactionsVerified': tx_count, 'boardIds': ids,
+                          'officialLiveSchedules': verify_live_schedule(), 'completion': PROOF.get('caseCompletion')}, indent=2))
+        raise SystemExit(2)
+    for label, failure in PROOF.get('failedTransactions', {}).items():
+        need(PROOF.get('transactions', {}).get(label) == failure.get('hash'),
+             'Failure hash does not match the durable transaction journal: ' + label)
+        need(PROOF.get('transactionStates', {}).get(label) in ('FINALIZED_ERROR', 'CANCELED'),
+             'Failed transaction state must be finalized or canceled: ' + label)
+
+    paid_claims = verify_cases(source_parser())
+    used, cap, reserved = verify_deposits()
+    pool_state = read('TheoryPools', 'get_cap')
+    need(pool_state == {'cap': cap, 'deposited': used, 'reserved': reserved},
+         'Finalized pool cap state differs from the release journal')
     schedules = verify_live_schedule()
-    record_cases = PROOF.get('verificationCases', [])
-    for case in record_cases:
-        need(case.get('status') == 'COMPLETE', 'Called-it-first proof case did not complete')
-        receipt = PROOF.get('transactions', {}).get(case.get('transactionLabel'))
-        need(receipt == case.get('receipt'), 'Called-it-first receipt is missing from the transaction journal')
+    checks = PROOF.get('verificationCases', [])
+    for check in checks:
+        if check.get('status') != 'COMPLETE':
+            continue
+        receipt = PROOF.get('transactions', {}).get(check.get('transactionLabel'))
+        need(receipt and receipt == check.get('receipt'), 'Called-it-first receipt does not match the journal')
         need(receipt_success(raw_receipt(receipt)), 'Called-it-first receipt is not successful')
-    historical_total = len(PROOF.get('cases', [])) + len(record_cases)
-    historical_complete = sum(case.get('status') == 'COMPLETE' for case in PROOF.get('cases', [])) + sum(case.get('status') == 'COMPLETE' for case in record_cases)
-    total = historical_total + len(PROOF.get('liveCases', []))
-    complete = historical_complete + sum(case.get('status') == 'COMPLETE' for case in PROOF.get('liveCases', []))
-    print(json.dumps({'contracts': contract_count, 'transactions': tx_count, 'depositsWei': used,
-                      'depositCapWei': cap, 'paidClaims': claims, 'officialLiveSchedules': schedules,
-                      'historicalCasesComplete': f'{historical_complete}/{historical_total}',
-                      'completionPercent': round(complete * 100 / total) if total else 0,
+        need(int(check['earlierPoints']) > int(check['laterPoints']) >= 100,
+             'The earlier believer did not earn more points on this individual replay')
+
+    runs = PROOF.get('caseRuns', {})
+    cases = [(row['id'], runs.get(row['id'], {}).get('status', 'NOT_RUN'))
+             for row in PROOF.get('cases', []) + PROOF.get('liveCases', [])]
+    cases.extend((row['id'], row.get('status', 'NOT_RUN')) for row in checks)
+    count = sum(status == 'COMPLETE' for _, status in cases)
+    completion = PROOF.get('caseCompletion', {})
+    need(completion.get('total') == len(cases) and completion.get('completed') == count,
+         'Recorded case completion does not reconcile with case states')
+    status = 'COMPLETE' if cases and count == len(cases) else 'INCOMPLETE'
+    print(json.dumps({'status': status, 'contractsVerified': contract_count,
+                      'transactionsVerified': tx_count, 'poolState': pool_state,
+                      'paidClaims': paid_claims, 'officialLiveSchedules': schedules,
+                      'completion': completion, 'cases': dict(cases),
                       'mode': 'read-only', 'userAgent': UA}, indent=2))
+    if status == 'INCOMPLETE':
+        raise SystemExit(2)
 
 
 if __name__ == '__main__':

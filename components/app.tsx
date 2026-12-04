@@ -16,7 +16,7 @@ function readbackTarget(p:SavedTx):[string,unknown[]]{
  if(p.contract==='PlotMarkets')return ['get_ids',[]];
  if(p.contract==='PlotResolver')return ['get_resolution',[p.args[0]]];
  if(p.contract==='PlotPools')return p.method==='prepare_stake'?['get_pool',[p.args[0]]]:p.method==='deposit'?['get_ticket',[p.args[0]]]:['get_account',[p.args[0],p.account]];
- if(p.contract==='TheoryBoard')return p.method==='compile_theory'?['get_latest_theory',[p.account??'']]:['get_theory',[p.args[0]]];
+ if(p.contract==='TheoryBoard')return ['compile_theory','compile_from_article'].includes(p.method)?['get_latest_theory',[p.account??'']]:['get_theory',[p.args[0]]];
  if(p.contract==='TheoryResolver')return ['get_resolution',[p.args[0]]];
  if(p.contract==='TheoryPools')return p.method==='prepare_stake'?['get_latest_ticket',[p.account??'']]:p.method==='deposit'?['get_ticket',[p.args[0]]]:p.method==='claim'||p.method==='verify_claim'?['get_account',[p.args[0],p.method==='verify_claim'?p.args[1]:p.account]]:['get_pool',[p.args[0]]];
  if(p.contract==='TheoristRecord')return p.method==='record_finalized'?['leaderboard',[]]:['get_record',[p.account??'']];

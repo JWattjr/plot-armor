@@ -90,11 +90,11 @@ The initial server payload removes outcomes, evidence quotes, revision URLs, wal
 * The earliest eligible revision is selected by code in ascending API order, five revisions per attempt. A cursor advances only after all previous candidates lack a usable summary. Once selected, a revision stays frozen, including when UNCLEAR.
 * Wikipedia facts, schedule changes, delayed summaries, vandalism and model disagreement can prevent settlement. No administrator may choose a winner.
 * Historical rehearsals are labeled, owner-only for GEN stakes, and excluded from competitive points. Fan Theories demo entries have a 30-minute rehearsal window; this exception never applies to live forecasts.
-* Scrubs S2E10 “My Wonderful Life” is scheduled for 9 December 2026. It remains pending until a matching non-empty post-air summary appears; otherwise it becomes VOID with refunds by 16 December 2026.
+* Scrubs S2E10 “My Wonderful Life” is scheduled for 9 December 2026. An active theory waits for a matching post-air summary through 16 December 2026.
 * Browser writes use `genlayer-js==2.0.0`; Python scripts use `genlayer-py==0.18.0`. Both estimate StudioNet fees and set `feeValue` to ten times the estimate.
 * Native credits are asynchronous. Verification can remain pending if the protocol RPC is unavailable; funds are never claimed twice based on a timeout alone.
 * Server read limits are per process, with caching and queued requests. They are a convenience throttle, not a distributed rate-limit guarantee across Vercel instances.
-* The 3 December 2026 Fan Theories replay finalized seven compile failures (six historical and one live); no theory, pool entry, or live Scrubs card was created. The separate submitted PlotPools 2 GEN claim is proven. Fan Theories cases remain incomplete.
+* The [Fan Theories milestone draft](docs/submission/milestone-v1.json) reports the current case status. The separate original PlotPools 2 GEN native claim is verified.
 * The project is a StudioNet demonstration with simulated GEN, not a real-money service.
 
 ## Submission

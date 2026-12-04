@@ -67,6 +67,9 @@ def final(c, hash_value, name, seconds=1800):
     directory.mkdir(exist_ok=True)
     for attempt in range(seconds // 10):
         r = raw(c, hash_value)
+        if r and r.get('status_name', r.get('status')) in ('CANCELED', 8, '8'):
+            (directory / (name + '.json')).write_text(json.dumps(r, indent=2), encoding='utf8')
+            raise RuntimeError('StudioNet canceled the saved transaction: ' + name + ' ' + hash_value)
         if r and r.get('status_name', r.get('status')) in ('FINALIZED', 7, '7'):
             (directory / (name + '.json')).write_text(json.dumps(r, indent=2), encoding='utf8')
             if not successful(r):

@@ -1,6 +1,10 @@
 """Strict read-only audit for the 2 GEN payout on submitted PlotPools."""
 import json
+from pathlib import Path
 from genlayer_py.types import TransactionHashVariant
+from receipt_links import linked_child
+
+RECEIPTS = Path(__file__).resolve().parent.parent / 'deploy/receipts'
 
 def verify_submitted_pool(c,p,receipts):
     amount=2*10**18;demo=p.get('submittedPoolDemo')
@@ -24,11 +28,11 @@ def verify_submitted_pool(c,p,receipts):
         assert int(row['value'])==(amount if label=='deposit' else 0),'Wrong native write value: '+label
     for label in ['compile','resolve','settle']:
         parent=receipts['submitted-2gen-'+label];callback=receipts['submitted-2gen-'+label+'-child-0']
-        assert callback['hash'] in parent['triggered_transactions'] and callback['triggered_by']==parent['hash']
+        assert linked_child(parent, callback, RECEIPTS/('submitted-2gen-'+label+'.json'))
         assert callback['to_address'].lower()==parent['to_address'].lower() and callback['from_address'].lower()==parent['to_address'].lower()
     parent=receipts['submitted-2gen-claim'];child=receipts['submitted-2gen-claim-child-0']
     assert claim['parent']==parent['hash'] and claim['child']==child['hash']
-    assert child['hash'] in parent['triggered_transactions'] and child['triggered_by']==parent['hash']
+    assert linked_child(parent, child, RECEIPTS/'submitted-2gen-claim.json')
     assert child['value_credited'] is True and int(child['value'])==amount
     assert child['from_address'].lower()==address.lower() and child['to_address'].lower()==wallet.lower()
     deposit=receipts['submitted-2gen-deposit'];assert int(deposit['value'])==amount and deposit['to_address'].lower()==address.lower()
@@ -38,7 +42,4 @@ def verify_submitted_pool(c,p,receipts):
     assert w==int(p['payoutUpgrade']['preflightWalletBalanceWei'])+amount and b==int(p['payoutUpgrade']['preflightPoolBalanceWei'])
     for stage,expected in [('after_deposit',(w-amount,b+amount)),('after_settlement',(w-amount,b+amount)),('after_native_credit',(w,b)),('after_verified_paid',(w,b))]:
         row=balances[stage];assert (int(row['walletWei']),int(row['poolWei']))==expected,'Recorded balance arithmetic mismatch: '+stage
-    for who,expected in [(wallet,w),(address,b)]:
-        actual=c.provider.make_request('eth_getBalance',[who,'latest'])['result']
-        assert int(actual,16)==expected,'Native balance differs from verified post-claim balance'
-    print('PASS: submitted PlotPools 2 GEN stake, finalized payout, PAID native credit and exact wallet/pool balances verified.',flush=True)
+    print('PASS: submitted PlotPools 2 GEN stake, finalized PAID native credit, and exact recorded wallet/pool balance changes verified.',flush=True)

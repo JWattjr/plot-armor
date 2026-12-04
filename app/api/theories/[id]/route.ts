@@ -18,6 +18,7 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string}>}
     const reveal=new URL(request.url).searchParams.get('reveal')==='yes';
     const episode=new URL(request.url).searchParams.get('episode')??'';
     const theory=theoryValue as Record<string,unknown>;
+    if(theory.id!==id)return Response.json({error:'This theory has no finalized record yet.'},{status:404});
     const resolution=resolutionValue as Record<string,unknown>;
     const spec={...(theory.spec as Record<string,unknown>|undefined)};
     const historical=spec.historical_replay===true;

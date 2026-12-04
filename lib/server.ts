@@ -20,6 +20,8 @@ export function publicTheoryProof(revealCase?:string,revealEpisode?:string):Reco
  const manifest=JSON.parse(JSON.stringify(theoryProof())) as Record<string,unknown>;
  const failures=manifest.failedTransactions as Record<string,Record<string,unknown>>|undefined;
  const runs=manifest.caseRuns as Record<string,Record<string,unknown>>|undefined;
+ const transactions=manifest.transactions as Record<string,string>|undefined;
+ const states=manifest.transactionStates as Record<string,string>|undefined;
  for(const key of ['cases','liveCases']){
   const cases=manifest[key];
   if(!Array.isArray(cases))continue;
@@ -31,9 +33,18 @@ export function publicTheoryProof(revealCase?:string,revealEpisode?:string):Reco
    const failureLabel=String(run?.failedTransaction??Object.keys(failures??{}).find(label=>label.includes(id))??'');
    const recordedFailure=failures?.[failureLabel];
    const failureHash=String(run?.failedHash??recordedFailure?.hash??'');
+   if(run?.pool)item.pool=run.pool;
+   if(run?.claims)item.claims=run.claims;
+   item.proofLinks=Object.entries(transactions??{}).filter(([label])=>
+    (label.endsWith('-'+id)||label.includes('-'+id+'-'))&&states?.[label]?.startsWith('FINALIZED_'))
+    .map(([label,hash])=>({label,hash}));
    if(item.status==='FAILED'&&/^0x[\da-f]{64}$/i.test(failureHash)){
-    item.failure={stage:'compile',hash:failureHash,result:String(run?.result??recordedFailure?.result??'FINALIZED_ERROR'),reason:String(run?.reason??recordedFailure?.reason??'The compile finalized without creating an on-chain theory.')};
-    item.proofLinks=[{label:'Finalized compile receipt',hash:failureHash}];
+    const stage=failureLabel.split('-',1)[0]||'case';
+    item.failure={stage,hash:failureHash,result:String(run?.result??recordedFailure?.result??'FINALIZED_ERROR'),reason:String(run?.reason??recordedFailure?.reason??'The scripted case stopped at this finalized write.')};
+    if(!(item.proofLinks as unknown[]).length&&states?.[failureLabel]==='FINALIZED_ERROR')
+     item.proofLinks=[{label:'Finalized '+stage+' receipt',hash:failureHash}];
+   }else if(item.status==='FAILED'&&typeof item.failure==='string'){
+    item.failure={stage:'check',reason:item.failure};
    }
    const historical=String(item.label??'').toLowerCase().includes('historical')||String(item.label??'').toLowerCase().includes('replay');
    const terminal=['CONFIRMED','DEBUNKED','VOID','REJECTED'].includes(String(item.status??''));
@@ -56,12 +67,14 @@ export function publicTheoryProof(revealCase?:string,revealEpisode?:string):Reco
     }
     return item;
    }
-   for(const field of ['theory','compiled','timeline','resolution','proofLinks','expected','expectedProposition','expectedStatus'])delete item[field];
+   for(const field of ['theory','compiled','timeline','resolution','proofLinks','expected','expectedProposition','expectedStatus','pool','claims','failure','pinnedEvidence'])delete item[field];
    item.spoilerShield=true;
    item.status=item.status==='FAILED'?'FAILED':item.status==='NOT_RUN'&&!item.theoryId?'PROOF PREPARATION':'RECORDED';
    return item;
   });
  }
+ // Journal and superseded records can contain evidence a viewer has yet to reveal.
+ for(const field of ['caseRuns','supersededDeployments','failedTransactions','receipts','receiptFiles'])delete manifest[field];
  return manifest;
 }
 export function proof():Proof{

@@ -8,8 +8,8 @@ import type {Proof} from '@/lib/domain';
 type EpisodeDetails={season:number;episode:number;title:string;air_utc?:number;article?:string;extraction?:string};
 type Episode={season?:number;episode?:number|EpisodeDetails;title?:string;live_title?:string;air_utc?:number;article?:string;extraction?:string;revision?:number;url?:string;digest?:string;quote?:string;verdict?:string;reason?:string};
 type Entry={label:string;hash:string};
-type TheoryCase={id:string;label:string;cardTitle?:string;spoilerShield?:boolean;theory?:string;show:string;expirySeason:number;asOfUtc?:string;episodeTitle?:string;airDate?:string;settlesAfter?:string;summaryDeadline?:string;officialSchedule?:string;status:string;theoryId?:string;compiled?:Record<string,unknown>;failure?:{stage?:string;hash?:string;result?:string;reason?:string};timeline?:Episode[];resolution?:{status?:string;timeline?:Episode[]};pool?:{status?:string;total?:string|number;sides?:(string|number)[];payouts?:Record<string,string|number>;entries?:Record<string,unknown>};stakePlan?:{role:string;side:string;sideIndex:number;amountWei:string;episode:number}[];proofLinks?:Entry[];expected?:unknown[];expectedStatus?:string;};
-export type Manifest={cases?:TheoryCase[];liveCases?:TheoryCase[];transactions?:Record<string,string>;depositsUsedWei?:string;depositCapWei?:string;leaderboard?:{wallet:string;points:number;correct_theories:number;episodes_called_early:number}[];recordedAt?:string;};
+type TheoryCase={id:string;label:string;cardTitle?:string;spoilerShield?:boolean;theory?:string;show:string;expirySeason:number;asOfUtc?:string;episodeTitle?:string;airDate?:string;settlesAfter?:string;summaryDeadline?:string;officialSchedule?:string;status:string;theoryId?:string;compiled?:Record<string,unknown>;failure?:{stage?:string;hash?:string;result?:string;reason?:string};timeline?:Episode[];resolution?:{status?:string;timeline?:Episode[]};pool?:{status?:string;total?:string|number;sides?:(string|number)[];payouts?:Record<string,string|number>;entries?:Record<string,unknown>};claims?:Record<string,{status:string;amount:number|string}>;stakePlan?:{role:string;side:string;sideIndex:number;amountWei:string;episode:number}[];proofLinks?:Entry[];expected?:unknown[];expectedStatus?:string;};
+export type Manifest={cases?:TheoryCase[];liveCases?:TheoryCase[];transactions?:Record<string,string>;caseCompletion?:{completed:number;total:number};depositsUsedWei?:string;depositCapWei?:string;leaderboard?:{wallet:string;points:number;correct_theories:number;episodes_called_early:number}[];recordedAt?:string;};
 type LiveRead={theory?:Record<string,unknown>;resolution?:Record<string,unknown>;pool?:TheoryCase['pool'];leaderboard?:Manifest['leaderboard'];readAt?:string;error?:string};
 type Act=(proof:Proof,contract:string,method:string,args:unknown[],label:string,value?:bigint)=>Promise<{hash:string;account:string}|null>;
 
@@ -27,26 +27,36 @@ export default function FanTheories({proof,manifest:initial,account,connect,act,
  const [error,setError]=useState('');
  const [theory,setTheory]=useState('');
  const [show,setShow]=useState('');
+ const [article,setArticle]=useState('');
  const [expiry,setExpiry]=useState('1');
  const [formMessage,setFormMessage]=useState('');
  const [side,setSide]=useState('0');
  const [amount,setAmount]=useState('100');
  const [ticket,setTicket]=useState('');
  const [ticketMessage,setTicketMessage]=useState('');
+ const [lookup,setLookup]=useState('');
+ const [found,setFound]=useState<TheoryCase|null>(null);
+ const [viewTime,setViewTime]=useState<number|null>(null);
+ useEffect(()=>{
+  const update=()=>setViewTime(Date.now()/1000);
+  const initialTime=window.setTimeout(update,0);
+  const timer=window.setInterval(update,30000);
+  return()=>{window.clearTimeout(initialTime);window.clearInterval(timer)};
+ },[]);
  useEffect(()=>{let gone=false;void getJson('/api/theories').then(data=>{if(!gone&&data.manifest)setManifest(data.manifest)}).catch(e=>{if(!gone)setError(String(e))});return()=>{gone=true}},[]);
- const all=useMemo(()=>[...(manifest.liveCases??[]),...(manifest.cases??[])], [manifest]);
+ const all=useMemo(()=>[...(manifest.liveCases??[]),...(manifest.cases??[]),...(found?[found]:[])], [manifest,found]);
  const current=all.find(item=>item.id===selected)??all[0];
  const remote=live[selected];
  const theoryId=String(current?.theoryId??remote?.theory?.id??'');
  const recordedTimeline=(current?.timeline??current?.resolution?.timeline??[]) as Episode[];
  const liveTimeline=(remote?.resolution?.timeline??[]) as Episode[];
- const timeline=liveTimeline.length?liveTimeline:recordedTimeline;
+ const timeline=recordedTimeline.length?recordedTimeline:liveTimeline;
  const liveStatus=String(remote?.resolution?.status??remote?.theory?.status??current?.status??'NOT_RUN');
  const pool=remote?.pool??current?.pool;
  const sides=pool?.sides??[0,0];
  const recordedProof=current?.proofLinks??[];
  const isHistorical=current?.label?.toLowerCase().includes('historical')||current?.label?.toLowerCase().includes('replay');
- const proposition=String(current?.compiled?.proposition??current?.compiled?.frozen_proposition??current?.theory??'');
+ const proposition=String(current?.compiled?.proposition??current?.theory??remote?.theory?.reason??'');
  const isShieldedCase=isHistorical||current?.spoilerShield===true;
  const shielded=isShieldedCase&&!revealed[current?.id??''];
  const isLiveCase=current?.label?.toLowerCase().includes('live');
@@ -54,12 +64,14 @@ export default function FanTheories({proof,manifest:initial,account,connect,act,
  const used=Number(manifest.depositsUsedWei??0);
  const capLeft=Math.max(0,cap-used);
  const boardDeployed=Boolean(proof.contracts.TheoryBoard?.address);
- const boardReady=boardDeployed;
- const canStake=isLiveCase&&theoryId&&liveStatus==='ACTIVE'&&capLeft>0;
+ const boardReady=['TheoryBoard','TheoryResolver','TheoryPools','TheoristRecord'].every(name=>Boolean(proof.contracts[name]?.address));
+ const nextEpisode=(current?.compiled?.episodes as EpisodeDetails[]|undefined)?.[Number(remote?.resolution?.index??0)];
+ const beforeCutoff=Boolean(nextEpisode?.air_utc&&viewTime!==null&&viewTime<nextEpisode.air_utc-3600);
+ const canStake=isLiveCase&&theoryId&&liveStatus==='ACTIVE'&&beforeCutoff&&capLeft>0;
 
- const select=(id:string)=>{setManifest(initial);setSelected(id);setRevealed({});setError('');setTicket('');setTicketMessage('');router.push('/theories?case='+encodeURIComponent(id))};
+ const select=(id:string)=>{setManifest(initial);setSelected(id);setRevealed({});setError('');setTicket('');setTicketMessage('');if(id!==found?.id)router.push('/theories?case='+encodeURIComponent(id))};
  const revealCase=async(item:TheoryCase)=>{setLoading('reveal:'+item.id);setError('');try{const data=await getJson('/api/theories?case='+encodeURIComponent(item.id)+'&reveal=yes');setManifest(data.manifest);setRevealed(rows=>({...rows,[item.id]:true}));}catch(e){setError(e instanceof Error?e.message:String(e))}finally{setLoading('')}};
- const revealQuote=async(item:TheoryCase,episode:string)=>{setLoading('quote:'+item.id+':'+episode);setError('');try{if(item.theoryId){const data=await getJson('/api/theories/'+encodeURIComponent(item.theoryId)+'?reveal=yes&episode='+encodeURIComponent(episode));setLive(rows=>({...rows,[item.id]:data}));}else{const data=await getJson('/api/theories?case='+encodeURIComponent(item.id)+'&reveal=yes&episode='+encodeURIComponent(episode));setManifest(data.manifest);}setRevealed(rows=>({...rows,[item.id+':'+episode]:true}));}catch(e){setError(e instanceof Error?e.message:String(e))}finally{setLoading('')}};
+ const revealQuote=async(item:TheoryCase,episode:string)=>{setLoading('quote:'+item.id+':'+episode);setError('');try{if(recordedTimeline.length||!item.theoryId){const data=await getJson('/api/theories?case='+encodeURIComponent(item.id)+'&reveal=yes&episode='+encodeURIComponent(episode));setManifest(data.manifest);}else{const data=await getJson('/api/theories/'+encodeURIComponent(item.theoryId)+'?reveal=yes&episode='+encodeURIComponent(episode));setLive(rows=>({...rows,[item.id]:data}));}setRevealed(rows=>({...rows,[item.id+':'+episode]:true}));}catch(e){setError(e instanceof Error?e.message:String(e))}finally{setLoading('')}};
  const refresh=async(item=current)=>{
   if(!item)return;
   const id=String(item.theoryId??'');
@@ -79,12 +91,38 @@ export default function FanTheories({proof,manifest:initial,account,connect,act,
   e.preventDefault();setFormMessage('');setError('');
   if(!boardReady){setFormMessage('TheoryBoard is not deployed on StudioNet yet.');return}
   if(!account){connect();setFormMessage('Connect a StudioNet wallet to submit. Browsing stays public.');return}
-  const result=await act(proof,'TheoryBoard','compile_theory',[theory.trim(),show.trim(),Number(expiry)],'Compile fan theory');
+  const source=article.trim();
+  const args=[theory.trim(),show.trim(),Number(expiry)];
+  const result=await act(proof,'TheoryBoard',source?'compile_from_article':'compile_theory',
+   source?[...args,source]:args,'Compile fan theory');
   if(result){setFormMessage('Compilation submitted. Activity will show its finalized state and read-back.');setTheory('');}
  };
  const readValue=async(contract:string,method:string,args:unknown[])=>{
   const data=await getJson('/api/read?'+new URLSearchParams({contract,method,args:JSON.stringify(args)}));
   return data.value;
+ };
+ const loadCompiled=async(mine=false)=>{
+  setFormMessage('');
+  try{
+   const id=mine&&account?String(await readValue('TheoryBoard','get_latest_theory',[account])):lookup.trim();
+   if(!/^theory-\d+$/.test(id))throw Error('Enter a finalized theory ID from Activity.');
+   const data=await getJson('/api/theories/'+encodeURIComponent(id));
+   const spec=data.theory.spec as Record<string,unknown>|null;
+   if(spec?.historical_replay)throw Error('Open historical cases from the recorded shelf.');
+   const existing=(manifest.liveCases??[]).find(item=>item.theoryId===id);
+   if(existing){select(existing.id);return}
+   const episode=(spec?.episodes as EpisodeDetails[]|undefined)?.[Number(data.resolution?.index??0)];
+   const air=episode?.air_utc;
+   const date=(stamp:number)=>new Date(stamp*1000).toISOString().slice(0,10);
+   setFound({id,label:'Live theory',theoryId:id,show:String(spec?.show??'Compiled theory'),
+    expirySeason:Number(spec?.expiry_season??0),status:String(data.theory.status),compiled:spec??undefined,
+    airDate:air?date(air):undefined,summaryDeadline:air?date(air+7*86400):undefined,
+    theory:String(data.theory.text??'')});
+   setLive(rows=>({...rows,[id]:data}));
+   setSelected(id);
+   setTicket('');
+   setTicketMessage('');
+  }catch(e){setFormMessage(e instanceof Error?e.message:String(e))}
  };
  const prepareStake=async()=>{
   if(!current||!theoryId||!account){connect();setTicketMessage('Connect a wallet before staking.');return}
@@ -107,22 +145,24 @@ export default function FanTheories({proof,manifest:initial,account,connect,act,
  return <section className="fan-theories" aria-label="Fan theories">
   <div className="page-heading"><div><h1>Fan theories.</h1></div><span className="recorded">STUDIONET · 61999</span></div>
   <p className="theory-intro">A theory can survive episode after episode. Validators read a frozen Wikipedia revision, then the receipts tell you when the plot finally answers.</p>
+  {manifest.caseCompletion&&<p className="muted small">{manifest.caseCompletion.completed} of {manifest.caseCompletion.total} milestone proof cases complete.</p>}
   {error&&<div role="alert" className="error"><span>{error}</span><button aria-label="Dismiss error" onClick={()=>setError('')}>×</button></div>}
   <div className="theory-workbench">
    <aside className="theory-shelf"><h2>On the shelf</h2><p className="muted small">Recorded replays beside the next live watch.</p>
     {all.map(item=><button type="button" className={`theory-index ${selected===item.id?'chosen':''}`} key={item.id} onClick={()=>select(item.id)}>
-      <span className="theory-index-meta">{item.label.toUpperCase()} · {item.show}</span><strong>{item.cardTitle??item.episodeTitle??item.theory??item.show}</strong><span className="theory-index-status">{item.status==='FAILED'?'Compile failed':item.theoryId?item.status:'Proof preparation'} <ArrowRight size={14}/></span>
+      <span className="theory-index-meta">{item.label.toUpperCase()} · {item.show}</span><strong>{item.cardTitle??item.episodeTitle??item.theory??item.show}</strong><span className="theory-index-status">{item.status==='FAILED'?'Case failed':item.theoryId?item.status:'Proof preparation'} <ArrowRight size={14}/></span>
      </button>)}
     {!all.length&&<p className="empty compact">Recorded theories will appear after their receipts are saved.</p>}
    </aside>
    <div className="theory-stage">
     {current?<article className="theory-card">
-      <div className="theory-card-head"><div><p className="eyebrow">{current.label} <span>{current.show} · Expiry season {current.expirySeason}</span></p><h2>{current.episodeTitle??current.show}</h2></div><span className={'status '+(liveStatus==='NOT_RUN'?'':'')}>{liveStatus.replaceAll('_',' ')}</span></div>
-      {current.status==='FAILED'&&<div className="error theory-failure" role="status"><strong>Compile failed before theory creation</strong><p>{current.failure?.result??'Finalized error'} · {current.failure?.reason??'No on-chain theory or pool was created.'}</p></div>}
-      {shielded?<div className="theory-shield"><Shield size={23}/><div><strong>Past the credits.</strong><span>The theory and its evidence may reveal a completed plot.</span></div><button className="secondary" disabled={loading==='reveal:'+current.id} onClick={()=>void revealCase(current)}>{loading==='reveal:'+current.id?<LoaderCircle className="spin" size={15}/>:<>Reveal <Eye size={15}/></>}</button></div>:<div className="theory-proposition"><span>FROZEN PROPOSITION</span><p>{proposition}</p>{isShieldedCase&&<button className="text-button" onClick={()=>setRevealed(rows=>({...rows,[current.id]:false}))}>Restore spoiler shield <EyeOff size={14}/></button>}</div>}
+      <div className="theory-card-head"><div><p className="eyebrow">{current.label} <span>{current.show}{current.expirySeason>0?' · Expiry season '+current.expirySeason:''}</span></p><h2>{current.episodeTitle??current.show}</h2></div><span className={'status '+(liveStatus==='NOT_RUN'?'':'')}>{liveStatus.replaceAll('_',' ')}</span></div>
+      {liveStatus==='REJECTED'&&typeof remote?.theory?.reason==='string'&&<p role="status">{remote.theory.reason}</p>}
+      {current.status==='FAILED'&&<div className="error theory-failure" role="status"><strong>{current.theoryId?'Replay stopped before completion':'Compile failed before theory creation'}</strong>{current.failure?.reason&&<p>{current.failure.result?current.failure.result+' · ':''}{current.failure.reason}</p>}{current.failure?.hash&&!recordedProof.length&&<p className="hash">{current.failure.hash}</p>}</div>}
+      {shielded?<div className="theory-shield"><Shield size={23}/><div><strong>Past the credits.</strong><span>The theory and its evidence may reveal a completed plot.</span></div><button className="secondary" disabled={loading==='reveal:'+current.id} onClick={()=>void revealCase(current)}>{loading==='reveal:'+current.id?<LoaderCircle className="spin" size={15}/>:<>Reveal <Eye size={15}/></>}</button></div>:<div className="theory-proposition"><span>{current.compiled?'FROZEN PROPOSITION':'SUBMITTED THEORY'}</span><p>{proposition}</p>{isShieldedCase&&<button className="text-button" onClick={()=>setRevealed(rows=>({...rows,[current.id]:false}))}>Restore spoiler shield <EyeOff size={14}/></button>}</div>}
 
       <div className="theory-pools" aria-label="BELIEVE and DOUBT totals">
-       <div><span>BELIEVE</span><strong>{sides[0]??0} wei</strong></div><div><span>DOUBT</span><strong>{sides[1]??0} wei</strong></div><p>{current.status==='FAILED'?'No pool was created because compilation failed.':pool?.status?`Pool ${pool.status.toLowerCase().replaceAll('_',' ')}`:'Pool opens when the first ticket is prepared.'} · Demo deposit cap {used}/{cap} wei</p>
+       <div><span>BELIEVE</span><strong>{sides[0]??0} wei</strong></div><div><span>DOUBT</span><strong>{sides[1]??0} wei</strong></div><p>{pool?.status?`Pool ${pool.status.toLowerCase().replaceAll('_',' ')}`:current.status==='FAILED'&&!current.theoryId?'No pool was created because compilation failed.':'Pool opens when the first ticket is prepared.'} · Demo deposit cap {used}/{cap} wei</p>
       </div>
 
       <section className="theory-timeline"><div className="section-heading"><div><h3>Episode by episode</h3><p className="muted small">NOT_ADDRESSED keeps the theory alive. A verdict ends the pool.</p></div><button className="text-button" disabled={loading===current.id} onClick={()=>void refresh()}>{loading===current.id?<LoaderCircle className="spin" size={15}/>:<RefreshCw size={14}/>} Refresh finalized state</button></div>
@@ -142,6 +182,7 @@ export default function FanTheories({proof,manifest:initial,account,connect,act,
         })}</ol>:<div className="timeline-empty"><Clock size={17}/><p>{current.status==='FAILED'&&isLiveCase?`Scheduled for ${current.airDate?prettyDate(current.airDate):'soon'}. A future compiled card settles after the broadcast and a matching non-empty summary is available; if no summary exists by ${current.summaryDeadline?prettyDate(current.summaryDeadline):'the evidence deadline'}, it becomes VOID with refunds. This compile failed, so no on-chain card exists yet.`:current.status==='FAILED'?'Compilation failed, so no episode result was created. The finalized compile receipt is listed below.':isLiveCase?`Scheduled for ${current.airDate?prettyDate(current.airDate):'soon'}. It settles after the episode airs and a non-empty summary is available; the pool is VOID with refunds if no summary is available by ${current.summaryDeadline?prettyDate(current.summaryDeadline):'the evidence deadline'}.`:'No finalized episode result is recorded yet.'}</p></div>}
        {remote?.readAt&&<p className="micro">LIVE FINALIZED READ · {new Date(remote.readAt).toLocaleString()}</p>}
       </section>
+      {current.claims&&Object.values(current.claims).some(claim=>claim.status==='PAID')&&<section className="theory-receipts"><h3>Verified native claims</h3>{Object.entries(current.claims).filter(([,claim])=>claim.status==='PAID').map(([role,claim])=><p key={role}>{claim.amount} wei · PAID</p>)}</section>}
 
       {isLiveCase&&current.officialSchedule&&<p className="schedule-source">Official schedule: <a href={current.officialSchedule} target="_blank" rel="noreferrer">ABC lists “{current.episodeTitle}” on {prettyDate(current.airDate??'2026-12-09')} <ArrowUpRight size={13}/></a></p>}
       {canStake&&<section className="theory-stake"><h3>Make your call</h3><p className="muted small">One ticket per wallet per episode. A wager is capped by the remaining {capLeft}-wei authorized demo pool.</p>
@@ -164,11 +205,16 @@ export default function FanTheories({proof,manifest:initial,account,connect,act,
    <form onSubmit={submitTheory}>
     <label>Your theory<textarea required minLength={8} maxLength={700} value={theory} onChange={e=>setTheory(e.target.value)} placeholder="e.g. The missing character returns before the season finale."/></label>
     <div className="form-row"><label>Show<input required maxLength={120} value={show} onChange={e=>setShow(e.target.value)} placeholder="Game of Thrones"/></label><label>Expiry season<input required type="number" min="1" max="100" value={expiry} onChange={e=>setExpiry(e.target.value)}/></label></div>
+    <label>Wikipedia article title <span className="muted small">(optional)</span><input maxLength={180} value={article} onChange={e=>setArticle(e.target.value)} placeholder="Game of Thrones season 6"/></label>
     <button className="primary" type="submit" disabled={busy||!boardReady}>{busy?'Waiting for StudioNet…':boardReady?'Compile theory':boardDeployed?'Compile paused':'Compile after deployment'} <ArrowRight size={16}/></button>
     {formMessage&&<p role="status" className="micro">{formMessage}</p>}
     {!boardDeployed&&<p className="micro">TheoryBoard deployment is not recorded yet. Browsing recorded theories and evidence never needs a wallet.</p>}
     {boardReady&&!account&&<p className="micro">Connect a wallet to submit. Browsing recorded theories and evidence never needs a wallet.</p>}
    </form>
+   <div><h3>Read a finalized theory</h3><label>Theory ID<input value={lookup} onChange={e=>setLookup(e.target.value)} placeholder="theory-1"/></label>
+    <button className="secondary" type="button" disabled={!boardReady||!/^theory-\d+$/.test(lookup.trim())} onClick={()=>void loadCompiled()}>Read by ID</button>
+    {account&&<button className="text-button" type="button" onClick={()=>void loadCompiled(true)}>Read my latest theory</button>}
+   </div>
   </section>
 
   <section className="theory-leaderboard"><div className="section-heading"><div><h2><Trophy size={21}/> Called it first</h2><p className="muted small">Finalized correct entries earn 100 points plus one point for each episode the stake came before resolution.</p></div><button className="secondary" disabled={loading==='leaderboard'} onClick={()=>void refreshLeaderboard()}>{loading==='leaderboard'?<LoaderCircle className="spin" size={15}/>:<RefreshCw size={14}/>} Read finalized standings</button></div>

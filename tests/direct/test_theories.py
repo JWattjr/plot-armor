@@ -193,6 +193,15 @@ def test_scrubs_fixture_has_contiguous_rows_per_season(board_module):
     assert len(season_two) == 10 and board_module.valid_schedule(season_two)
 
 
+def test_abbott_sixth_season_fixture_has_the_abc_parents_date(board_module):
+    fixture = FIXTURES / 'abbott-s6-1389510312.wiki'
+    rows = board_module.episode_rows(fixture.read_bytes().decode()[:65000], 6)
+    assert len(rows) == 9 and board_module.valid_schedule(rows)
+    row = next(row for row in rows if row['episode'] == 8)
+    assert row['title'] == 'Parents' and row['summary'] == ''
+    assert datetime.fromtimestamp(row['air_utc'], timezone.utc).date().isoformat() == '2026-12-09'
+
+
 def test_compile_accepts_a_future_schedule_with_empty_summaries(board_module, monkeypatch):
     text = '''{{Episode list
 |EpisodeNumber=1

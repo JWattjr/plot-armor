@@ -53,6 +53,16 @@ REPLAY_EVIDENCE = {
     (8, 3): ('got-s8-s3-first-894640103', 'Arya ambushes him and kills him with a Valyrian steel dagger'),
     (8, 5): ('got-s8-s5-first-896817653', 'Sandor sacrifices himself to kill the Mountain'),
 }
+SUPPLEMENTAL_LIVE_CASE = {
+    'id': 'abbott-parents', 'label': 'Live theory', 'cardTitle': 'Jacob’s holiday visitors',
+    'theory': 'Jacob’s parents volunteer at Abbott Elementary during S6E8, “Parents.”',
+    'show': 'Abbott Elementary', 'sourceArticle': 'Abbott Elementary season 6', 'expirySeason': 6,
+    'episodeTitle': 'Parents', 'expectedEpisode': 8, 'expectedAirDate': '2026-12-09',
+    'expectedFrozenRange': {'start': 8, 'end': 9}, 'preAirFixture': 'abbott-s6-1389510312',
+    'airDate': '2026-12-09', 'settlesAfter': '2026-12-09', 'summaryDeadline': '2026-12-16',
+    'officialSchedule': 'https://www.detpress.com/abc/shows/abbott-elementary/episodes/',
+    'status': 'NOT_RUN',
+}
 
 
 def receipt_stem(label):
@@ -217,6 +227,8 @@ def verify_replay_inputs(item, spec):
 def prepare_redeployment(p):
     if p.get('deploymentSet') == DEPLOYMENT_SET:
         return
+    if int(p.get('depositsUsedWei', 0)) or int(p.get('depositsReservedWei', 0)):
+        raise RuntimeError('Resume the funded deployment rather than resetting its cumulative deposit journal.')
     old = {
         'set': p.get('deploymentSet', 'parser-failed-v0'),
         'status': 'SUPERSEDED',
@@ -807,8 +819,8 @@ def preflight(c, p):
 
 def main():
     stage = sys.argv[1] if len(sys.argv) > 1 else 'all'
-    if stage not in ('preflight', 'canary', 'deploy', 'cases', 'live', 'all'):
-        raise SystemExit('Usage: python scripts/theories.py [preflight|canary|deploy|cases|live|all]')
+    if stage not in ('preflight', 'canary', 'deploy', 'cases', 'live', 'supplemental-live', 'all'):
+        raise SystemExit('Usage: python scripts/theories.py [preflight|canary|deploy|cases|live|supplemental-live|all]')
     if not os.environ.get('PLOT_ARMOR_THEORY_PRIMARY_PRIVATE_KEY') or not os.environ.get('PLOT_ARMOR_THEORY_LATE_PRIVATE_KEY'):
         raise SystemExit('Set both dedicated signer keys in ignored .env. Key values are never printed.')
     p = load_proof()
@@ -824,6 +836,14 @@ def main():
     if stage == 'canary':
         deploy(c, p, only_board=True)
         compile_live(c, p, wait_seconds=900)
+        return
+    if stage == 'supplemental-live':
+        for name in NAMES:
+            address(p, name)
+        if not any(item['id'] == SUPPLEMENTAL_LIVE_CASE['id'] for item in p['liveCases']):
+            p['liveCases'].append(dict(SUPPLEMENTAL_LIVE_CASE))
+            update_case_completion(p)
+        compile_live(c, p)
         return
     if stage in ('deploy', 'all'):
         deploy(c, p)

@@ -18,6 +18,7 @@ from eth_account import Account
 from genlayer_py import create_client,studionet
 from genlayer_py.provider import provider
 from genlayer_py.types import TransactionHashVariant
+from receipt_links import linked_child
 
 ROOT=Path(__file__).resolve().parent.parent
 parser=argparse.ArgumentParser(description=__doc__)
@@ -141,7 +142,9 @@ def main():
     assert pool['status']=='SETTLED' and pool['total']==amount and sum(pool['payouts'].values())==amount
     assert account['claim']['status']=='PAID' and account['claim']['amount']==amount
     claim=account['claim'];parent=receipt(claim['parent']);child=receipt(claim['child'])
-    assert child['hash'] in parent['triggered_transactions'] and child['value_credited'] is True and int(child['value'])==amount
+    parent_label=next(label for label, row in receipts.items() if row['hash']==parent['hash'])
+    assert linked_child(parent, child, ROOT/'deploy/receipts'/(parent_label+'.json'))
+    assert child['value_credited'] is True and int(child['value'])==amount
     assert child['to_address'].lower()==demo['wallet'].lower()
     print('Native pool allocation and credited claim verified:',amount,'wei',flush=True)
     from verify_submitted_pool import verify_submitted_pool
