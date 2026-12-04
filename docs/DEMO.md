@@ -10,9 +10,9 @@
 
 ## 0:12–0:28 — Show the recorded result
 
-**Screen:** Open a recorded attempt. Show its receipt and describe the exact state shown on the card.
+**Screen:** Open “The Clegane showdown.” Reveal the attempt and show the canceled transaction hash.
 
-> “This is the receipt for the historical run. The milestone report tracks which cases completed and which are still open or failed.”
+> “The Hound compile returned on the leader, but StudioNet canceled it without a majority. The run stopped before taking any stakes.”
 
 ## 0:28–0:39 — Explain the live schedule
 
@@ -30,6 +30,6 @@
 
 **Screen:** Keep the paid proof and Explorer link visible.
 
-> “Every result links to its receipt. Fan Theories case completion: 0 of 8.”
+> “Fan Theories has 0 of 9 cases proven on StudioNet.”
 
 **End card:** `Plot Armor · StudioNet 61999 · Receipts over claims`

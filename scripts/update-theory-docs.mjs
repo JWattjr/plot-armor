@@ -85,13 +85,14 @@ const firstDone=proof.cases.find(item=>proof.caseRuns?.[item.id]?.claims&&
  Object.values(proof.caseRuns[item.id].claims).some(claim=>claim.status==='PAID'));
 const replayCopy=firstDone
  ? `Open “${firstDone.cardTitle}.” Reveal the historical case and show its episode verdict, quote, and PAID claim.`
- : 'Open a recorded attempt. Show its receipt and describe the exact state shown on the card.';
+ : 'Open “The Clegane showdown.” Reveal the attempt and show the canceled transaction hash.';
 const spoken=firstDone
  ? '“GenLayer checked the episode summary, finalized the verdict, and verified the native transfer before showing PAID.”'
- : '“This is the receipt for the historical run. The milestone report tracks which cases completed and which are still open or failed.”';
+ : '“The Hound compile returned on the leader, but StudioNet canceled it without a majority. The run stopped before taking any stakes.”';
 replaceSection(demo,'## 0:12–0:28','## 0:28–0:39',
  '## 0:12–0:28 — Show the recorded result\n\n**Screen:** '+replayCopy+'\n\n> '+spoken+'\n\n');
 replaceSection(demo,'## 0:28–0:39','## 0:39–0:55',
  '## 0:28–0:39 — Explain the live schedule\n\n**Screen:** Select Scrubs and show the December 9 air date and the December 16 evidence cutoff.\n\n> “'+liveStatus+'”\n\n');
-save(demo,read(demo).replace(/Fan Theories replay completion: [^.]+\./,
- `Fan Theories case completion: ${proof.caseCompletion.completed} of ${proof.caseCompletion.total}.`));
+replaceSection(demo,'## 0:55–1:00','**End card:**',
+ '## 0:55–1:00 — Close\n\n**Screen:** Keep the paid proof and Explorer link visible.\n\n> “Fan Theories has '+
+ proof.caseCompletion.completed+' of '+proof.caseCompletion.total+' cases proven on StudioNet.”\n\n');
