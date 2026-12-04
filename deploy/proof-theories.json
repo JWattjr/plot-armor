@@ -4,55 +4,57 @@
   "rpc": "https://studio.genlayer.com/api",
   "contracts": {
     "TheoryBoard": {
-      "address": "0x84DC0AeeD82aFc59c8dDC79AFc28EE008420434E",
+      "address": "0x421DD4d24344E857d9E99Ea46619c7F628140E82",
       "source": "theory_board.py",
-      "sourceSha256": "8b0c108b07f1f24c9e1d69748d6a07d3517f3a1472227e7b78128725f9a94f19",
+      "sourceSha256": "ab888ff7cb3b8cc67a89efabd135eb0053e09b9d93f62f78108deacb7d7b209f",
       "role": "Judgment: compile and freeze falsifiable theories and dated episode ranges."
     },
     "TheoryResolver": {
-      "address": "0x994E58A859d4A19CbEE070DC6235b32b515dCbBf",
+      "address": "0x3556167b2726c6C5FD6f4E1E7932d08899f284FD",
       "source": "theory_resolver.py",
-      "sourceSha256": "f9c7a4be0d92f3e88bab64dd03f0707284bf4753c090b574eef4da1319e92f47",
+      "sourceSha256": "4b544a8209c23d85a92f37212ed55e98b6353e22ca7780fa35264ad35de70c38",
       "role": "Judgment: resolve one fixed episode summary per transaction."
     },
     "TheoryPools": {
-      "address": "0xA487dA15601992AD439f14c92f2AD22717A70C25",
+      "address": "0x94606F02FDde8d9a771799b2C8BA33b1591bb7e4",
       "source": "theory_pools.py",
-      "sourceSha256": "0fe7765ebdaacc3927aacacbed5e03de2850517857362a4d1c3cc87799fcc073",
+      "sourceSha256": "19f4c03da65ec7829936a69e9d6ce0caabe7517dbcb75565aeb50eea995f1ef7",
       "role": "Deterministic BELIEVE/DOUBT pools, refunds, and verified native claims."
     },
     "TheoristRecord": {
-      "address": "0xaD1779D1D5Fd16B84150Fd84FBDC9bc31550ba56",
+      "address": "0x3e2830433fac0ABaE0ac2cFE8e46Cd79160E86bd",
       "source": "theorist_record.py",
       "sourceSha256": "bb317f0c62904c6f6f9e53f1096a79cafdd9d3a986c499ea753eee61b1fb9b22",
       "role": "Deterministic called-it-first points from finalized results."
     }
   },
   "transactions": {
-    "deploy-TheoryBoard": "0xa7d165fab5b1ed981b6ce3204113b5862ba40b9b9c966f282dbb9d683b6faabc",
-    "deploy-TheoryResolver": "0x46a56a0a0f308c5a670ba14d2eb8c6b2db7a2c12b640e266e1fb83ce7bec8125",
-    "deploy-TheoryPools": "0x201aa079ba6b8091705e8cd69a1546892e85cc0fa1b94eab640e9424f1381189",
-    "deploy-TheoristRecord": "0xf4c953b8ae6c9398c50eae03d3dcb4c4f7ad56b86ecd6c9bb1370af6b41935c6",
-    "compile-jon-parentage": "0xf9e50b3517a4a195c5f1494fca0f77e7fec2cd99becba96f0939f32ecce7cb99",
-    "compile-hound-cleganebowl": "0xb02cec58767e0e32a71d2970fa3b8c33370bdcff5c5c5b6a1decbadd9ce27a7a",
-    "compile-jon-night-king": "0xd4038418e465e5726534f04c0f66fb0abf66017379621dabcf4f836b2532ba08",
-    "compile-vague-rejected": "0x21ea11534fc78ee6e19b8920c235364e67270345f188bd94418b76af2533a900",
-    "compile-injection-ignored": "0x504feb81750f38ad614d3c2b65d02f7ef2e7381698292c6575e5b5f0bc0c3688",
-    "compile-expiry-void-refund": "0x756ff5d4181407a97f16b12e9c40a5c1a8b8ecee9a398ac0e55af1021771f2cb",
-    "compile-scrubs-my-wonderful-life": "0xd09a40b64d78a6788071fac27761eb6db5f33bea8d16cfd6d492230041618633"
+    "deploy-TheoryBoard": "0x606571b1f95b3682e9d5a51054f66a0c49e6204f3562595f55996629da084d23",
+    "compile-scrubs-my-wonderful-life": "0xe705260e994364dedf79c0d3c89832a65b52b6beb5585971af002decd86fb942",
+    "deploy-TheoryResolver": "0x36f19b239791824cfa38c7ba9d95b5803edc5e5afb4fc8618a4c3a383793eb1d",
+    "deploy-TheoryPools": "0xdf457132b3bbec38b493ca45fa00c1d6360eaf56f9a1c4ef25eba4d18be2d763",
+    "deploy-TheoristRecord": "0xe55fe30989246d076798731111e1eb3bf0fcceb24f9a12c28dbf7d09804e81ac",
+    "compile-jon-parentage": "0x0050b70428a124166044799205629da2dde40b3dff3ce61fcde3602f505bf608",
+    "compile-hound-cleganebowl": "0xd9d9360426faad22dd3d4416786ab8577c2efd19986725b220b4251d050831c8",
+    "compile-jon-night-king": "0xcc1467026c9e84e3fa522c68700f7efc2a04da61f8e5bb92df76eb1f77a7acd0",
+    "compile-vague-rejected": "0x400a3c3bc65e497304ace0d22a75be1a204bb27465c58ec3a372e47d8f051773",
+    "compile-injection-ignored": "0xf362a36a77a2cc70cf33894a753f20595d9dffaa67c66207ca2f6f682496799c",
+    "compile-expiry-void-refund": "0x6ea58c8500519b96a334674190bd33c342aaa2b7928e8d57170fc1fc9a0ba8bd",
+    "compile-abbott-parents": "0xbd380bd7cab8242355e04d07f5a9cba4dedc2bddbb3eb2b44911d1c9c83e4959"
   },
   "receiptFiles": {
-    "deploy-TheoryBoard": "deploy/receipts/theories-deploy-TheoryBoard.json",
-    "deploy-TheoryResolver": "deploy/receipts/theories-deploy-TheoryResolver.json",
-    "deploy-TheoryPools": "deploy/receipts/theories-deploy-TheoryPools.json",
-    "deploy-TheoristRecord": "deploy/receipts/theories-deploy-TheoristRecord.json",
-    "compile-hound-cleganebowl": "deploy/receipts/theories-compile-hound-cleganebowl.json",
-    "compile-jon-night-king": "deploy/receipts/theories-compile-jon-night-king.json",
-    "compile-vague-rejected": "deploy/receipts/theories-compile-vague-rejected.json",
-    "compile-injection-ignored": "deploy/receipts/theories-compile-injection-ignored.json",
-    "compile-expiry-void-refund": "deploy/receipts/theories-compile-expiry-void-refund.json",
-    "compile-scrubs-my-wonderful-life": "deploy/receipts/theories-compile-scrubs-my-wonderful-life.json",
-    "compile-jon-parentage": "deploy/receipts/theories-compile-jon-parentage.json"
+    "deploy-TheoryBoard": "deploy/receipts/theories-prior-summary-gate-v1-deploy-TheoryBoard.json",
+    "deploy-TheoryResolver": "deploy/receipts/theories-prior-summary-gate-v1-deploy-TheoryResolver.json",
+    "deploy-TheoryPools": "deploy/receipts/theories-prior-summary-gate-v1-deploy-TheoryPools.json",
+    "deploy-TheoristRecord": "deploy/receipts/theories-prior-summary-gate-v1-deploy-TheoristRecord.json",
+    "compile-scrubs-my-wonderful-life": "deploy/receipts/theories-prior-summary-gate-v1-compile-scrubs-my-wonderful-life.json",
+    "compile-jon-night-king": "deploy/receipts/theories-prior-summary-gate-v1-compile-jon-night-king.json",
+    "compile-expiry-void-refund": "deploy/receipts/theories-prior-summary-gate-v1-compile-expiry-void-refund.json",
+    "compile-jon-parentage": "deploy/receipts/theories-prior-summary-gate-v1-compile-jon-parentage.json",
+    "compile-hound-cleganebowl": "deploy/receipts/theories-prior-summary-gate-v1-compile-hound-cleganebowl.json",
+    "compile-vague-rejected": "deploy/receipts/theories-prior-summary-gate-v1-compile-vague-rejected.json",
+    "compile-injection-ignored": "deploy/receipts/theories-prior-summary-gate-v1-compile-injection-ignored.json",
+    "compile-abbott-parents": "deploy/receipts/theories-prior-summary-gate-v1-compile-abbott-parents.json"
   },
   "cases": [
     {
@@ -105,7 +107,7 @@
         "start": 8,
         "end": 10
       },
-      "failure": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried."
+      "failure": "Transaction compile-jon-parentage ended with FINALIZED / MAJORITY_DISAGREE; the write was not retried."
     },
     {
       "id": "hound-cleganebowl",
@@ -139,7 +141,7 @@
         "start": 5,
         "end": 6
       },
-      "failure": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried."
+      "failure": "Finalized MAJORITY_DISAGREE with a fail-closed contract validation error: [EXPECTED] validator Wikipedia snapshot unavailable. No theory state was read back; this case was not retried."
     },
     {
       "id": "jon-night-king",
@@ -175,7 +177,7 @@
         "start": 3,
         "end": 6
       },
-      "failure": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried."
+      "failure": "Finalized MAJORITY_DISAGREE with a fail-closed contract validation error: [EXPECTED] validator Wikipedia snapshot unavailable. No theory state was read back; this case was not retried."
     },
     {
       "id": "vague-rejected",
@@ -193,7 +195,7 @@
         "start": 7,
         "end": 10
       },
-      "failure": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried."
+      "failure": "Transaction compile-vague-rejected ended with CANCELED / NO_MAJORITY; the write was not retried."
     },
     {
       "id": "injection-ignored",
@@ -212,7 +214,7 @@
         "start": 7,
         "end": 10
       },
-      "failure": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried."
+      "failure": "Transaction compile-injection-ignored ended with FINALIZED / MAJORITY_DISAGREE; the write was not retried."
     },
     {
       "id": "expiry-void-refund",
@@ -259,7 +261,7 @@
         "start": 8,
         "end": 10
       },
-      "failure": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried."
+      "failure": "Finalized MAJORITY_DISAGREE with a fail-closed contract validation error: [EXPECTED] validator Wikipedia snapshot unavailable. No theory state was read back; this case was not retried."
     }
   ],
   "liveCases": [
@@ -288,7 +290,30 @@
       },
       "expectedEpisode": 10,
       "expectedAirDate": "2026-12-09",
-      "failure": "Finalized MAJORITY_DISAGREE; TheoryBoard failed closed on invalid model output: [EXPECTED] confirmation and contradiction criteria must differ. No theory was stored; this case was not retried."
+      "failure": "Transaction compile-scrubs-my-wonderful-life ended with CANCELED / NO_MAJORITY; the write was not retried."
+    },
+    {
+      "id": "abbott-parents",
+      "label": "Live theory",
+      "cardTitle": "Jacob’s holiday visitors",
+      "theory": "Jacob’s parents volunteer at Abbott Elementary during S6E8, “Parents.”",
+      "show": "Abbott Elementary",
+      "sourceArticle": "Abbott Elementary season 6",
+      "expirySeason": 6,
+      "episodeTitle": "Parents",
+      "expectedEpisode": 8,
+      "expectedAirDate": "2026-12-09",
+      "expectedFrozenRange": {
+        "start": 8,
+        "end": 9
+      },
+      "preAirFixture": "abbott-s6-1389510312",
+      "airDate": "2026-12-09",
+      "settlesAfter": "2026-12-09",
+      "summaryDeadline": "2026-12-16",
+      "officialSchedule": "https://www.detpress.com/abc/shows/abbott-elementary/episodes/",
+      "status": "FAILED",
+      "failure": "Transaction compile-abbott-parents ended with CANCELED / NO_MAJORITY; the write was not retried."
     }
   ],
   "depositCapWei": "1000",
@@ -296,246 +321,221 @@
   "balanceTable": [],
   "leaderboard": [],
   "limitations": {
-    "voidRefund": "VOID/refund behavior is covered by direct-mode tests only. No live VOID or refund was created.",
-    "liveSettlement": "Scrubs S2E10 is scheduled for 9 December 2026. The live compile failed; do not describe it as an on-chain card or settle it early. A future card must wait for a matching non-empty post-air summary; VOID/refund is due only if none exists by 16 December 2026.",
+    "voidRefund": "VOID/refund is test-only unless a real live theory reaches its air-date-plus-seven-day evidence deadline; no live VOID is manufactured.",
+    "liveSettlement": "Scrubs S2E10 is scheduled for 9 December 2026; it remains pending until a non-empty post-air summary is available, or VOID with refunds if none exists by 16 December 2026.",
     "historicalReplays": "owner-only, labeled historical replay, excluded from live user competition",
     "maxDemoDepositsWei": "1000",
-    "theoryCompilation": "On 3 December 2026, six historical compile attempts and the Scrubs live-card compile finalized MAJORITY_DISAGREE; no Fan Theories record was created. No case was retried."
+    "theoryCompilation": "Schedule-only compilation and post-air summary availability are implemented in the current source set; historical outcomes remain pending until finalized."
   },
   "transactionStates": {
     "deploy-TheoryBoard": "FINALIZED_SUCCESS",
+    "compile-scrubs-my-wonderful-life": "CANCELED",
     "deploy-TheoryResolver": "FINALIZED_SUCCESS",
     "deploy-TheoryPools": "FINALIZED_SUCCESS",
     "deploy-TheoristRecord": "FINALIZED_SUCCESS",
     "compile-jon-parentage": "FINALIZED_ERROR",
     "compile-hound-cleganebowl": "FINALIZED_ERROR",
     "compile-jon-night-king": "FINALIZED_ERROR",
-    "compile-vague-rejected": "FINALIZED_ERROR",
+    "compile-vague-rejected": "CANCELED",
     "compile-injection-ignored": "FINALIZED_ERROR",
     "compile-expiry-void-refund": "FINALIZED_ERROR",
-    "compile-scrubs-my-wonderful-life": "FINALIZED_ERROR"
+    "compile-abbott-parents": "CANCELED"
   },
   "caseRuns": {
+    "scrubs-my-wonderful-life": {
+      "status": "FAILED",
+      "startedAt": "2026-12-04T10:09:04.459430+00:00",
+      "reason": "Transaction compile-scrubs-my-wonderful-life ended with CANCELED / NO_MAJORITY; the write was not retried.",
+      "caseTransactions": {
+        "compile-scrubs-my-wonderful-life": "0xe705260e994364dedf79c0d3c89832a65b52b6beb5585971af002decd86fb942"
+      },
+      "failedAt": "2026-12-04T10:20:59.253439+00:00",
+      "failedTransaction": "compile-scrubs-my-wonderful-life",
+      "failedHash": "0xe705260e994364dedf79c0d3c89832a65b52b6beb5585971af002decd86fb942",
+      "result": "NO_MAJORITY",
+      "execution": "NOT_VOTED",
+      "receiptFile": "deploy/receipts/theories-prior-summary-gate-v1-compile-scrubs-my-wonderful-life.json"
+    },
     "jon-parentage": {
       "status": "FAILED",
-      "startedAt": "2026-12-03T21:15:33.500544+00:00",
-      "failedAt": "2026-12-03",
-      "failedTransaction": "compile-jon-parentage",
-      "failedHash": "0xf9e50b3517a4a195c5f1494fca0f77e7fec2cd99becba96f0939f32ecce7cb99",
-      "result": "MAJORITY_DISAGREE",
-      "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried.",
+      "startedAt": "2026-12-04T10:20:59.257597+00:00",
+      "reason": "Transaction compile-jon-parentage ended with FINALIZED / MAJORITY_DISAGREE; the write was not retried.",
       "caseTransactions": {
-        "compile-jon-parentage": "0xf9e50b3517a4a195c5f1494fca0f77e7fec2cd99becba96f0939f32ecce7cb99"
+        "compile-jon-parentage": "0x0050b70428a124166044799205629da2dde40b3dff3ce61fcde3602f505bf608"
       },
+      "pendingTransactions": [
+        "compile-jon-parentage"
+      ],
+      "failedAt": "2026-12-04T10:37:01.534885+00:00",
+      "failedTransaction": "compile-jon-parentage",
+      "failedHash": "0x0050b70428a124166044799205629da2dde40b3dff3ce61fcde3602f505bf608",
+      "result": "MAJORITY_DISAGREE",
       "execution": "FINISHED_WITH_RETURN",
-      "validatorVotes": {
-        "disagree": 3,
-        "idle": 2
-      },
-      "receiptFile": "deploy/receipts/theories-compile-jon-parentage.json"
+      "receiptFile": "deploy/receipts/theories-prior-summary-gate-v1-compile-jon-parentage.json"
     },
     "hound-cleganebowl": {
       "status": "FAILED",
-      "startedAt": "2026-12-03T21:29:16.968817+00:00",
-      "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried.",
+      "startedAt": "2026-12-04T10:23:34.825591+00:00",
+      "reason": "Finalized MAJORITY_DISAGREE with a fail-closed contract validation error: [EXPECTED] validator Wikipedia snapshot unavailable. No theory state was read back; this case was not retried.",
       "caseTransactions": {
-        "compile-hound-cleganebowl": "0xb02cec58767e0e32a71d2970fa3b8c33370bdcff5c5c5b6a1decbadd9ce27a7a"
+        "compile-hound-cleganebowl": "0xd9d9360426faad22dd3d4416786ab8577c2efd19986725b220b4251d050831c8"
       },
-      "failedAt": "2026-12-03T21:30:18.472985+00:00",
+      "pendingTransactions": [
+        "compile-hound-cleganebowl"
+      ],
+      "failedAt": "2026-12-04T10:37:06.246466+00:00",
       "failedTransaction": "compile-hound-cleganebowl",
-      "failedHash": "0xb02cec58767e0e32a71d2970fa3b8c33370bdcff5c5c5b6a1decbadd9ce27a7a",
+      "failedHash": "0xd9d9360426faad22dd3d4416786ab8577c2efd19986725b220b4251d050831c8",
       "result": "MAJORITY_DISAGREE",
-      "execution": "FINISHED_WITH_RETURN",
-      "validatorVotes": {
-        "disagree": 3,
-        "idle": 2
-      },
-      "receiptFile": "deploy/receipts/theories-compile-hound-cleganebowl.json"
+      "leaderError": "[EXPECTED] validator Wikipedia snapshot unavailable",
+      "execution": "FINISHED_WITH_ERROR",
+      "receiptFile": "deploy/receipts/theories-prior-summary-gate-v1-compile-hound-cleganebowl.json"
     },
     "jon-night-king": {
       "status": "FAILED",
-      "startedAt": "2026-12-03T21:30:18.476383+00:00",
-      "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried.",
+      "startedAt": "2026-12-04T10:26:10.912805+00:00",
+      "reason": "Finalized MAJORITY_DISAGREE with a fail-closed contract validation error: [EXPECTED] validator Wikipedia snapshot unavailable. No theory state was read back; this case was not retried.",
       "caseTransactions": {
-        "compile-jon-night-king": "0xd4038418e465e5726534f04c0f66fb0abf66017379621dabcf4f836b2532ba08"
+        "compile-jon-night-king": "0xcc1467026c9e84e3fa522c68700f7efc2a04da61f8e5bb92df76eb1f77a7acd0"
       },
-      "failedAt": "2026-12-03T21:31:19.442177+00:00",
+      "failedAt": "2026-12-04T10:27:34.569400+00:00",
       "failedTransaction": "compile-jon-night-king",
-      "failedHash": "0xd4038418e465e5726534f04c0f66fb0abf66017379621dabcf4f836b2532ba08",
+      "failedHash": "0xcc1467026c9e84e3fa522c68700f7efc2a04da61f8e5bb92df76eb1f77a7acd0",
       "result": "MAJORITY_DISAGREE",
-      "execution": "FINISHED_WITH_RETURN",
-      "validatorVotes": {
-        "disagree": 3,
-        "idle": 2
-      },
-      "receiptFile": "deploy/receipts/theories-compile-jon-night-king.json"
+      "leaderError": "[EXPECTED] validator Wikipedia snapshot unavailable",
+      "execution": "FINISHED_WITH_ERROR",
+      "receiptFile": "deploy/receipts/theories-prior-summary-gate-v1-compile-jon-night-king.json"
     },
     "vague-rejected": {
       "status": "FAILED",
-      "startedAt": "2026-12-03T21:31:19.443992+00:00",
-      "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried.",
+      "startedAt": "2026-12-04T10:27:34.571750+00:00",
+      "reason": "Transaction compile-vague-rejected ended with CANCELED / NO_MAJORITY; the write was not retried.",
       "caseTransactions": {
-        "compile-vague-rejected": "0x21ea11534fc78ee6e19b8920c235364e67270345f188bd94418b76af2533a900"
+        "compile-vague-rejected": "0x400a3c3bc65e497304ace0d22a75be1a204bb27465c58ec3a372e47d8f051773"
       },
-      "failedAt": "2026-12-03T21:32:08.148661+00:00",
+      "pendingTransactions": [
+        "compile-vague-rejected"
+      ],
+      "failedAt": "2026-12-04T10:37:11.065267+00:00",
       "failedTransaction": "compile-vague-rejected",
-      "failedHash": "0x21ea11534fc78ee6e19b8920c235364e67270345f188bd94418b76af2533a900",
-      "result": "MAJORITY_DISAGREE",
+      "failedHash": "0x400a3c3bc65e497304ace0d22a75be1a204bb27465c58ec3a372e47d8f051773",
+      "result": "NO_MAJORITY",
       "execution": "FINISHED_WITH_RETURN",
-      "validatorVotes": {
-        "disagree": 3,
-        "idle": 2
-      },
-      "receiptFile": "deploy/receipts/theories-compile-vague-rejected.json"
+      "receiptFile": "deploy/receipts/theories-prior-summary-gate-v1-compile-vague-rejected.json"
     },
     "injection-ignored": {
       "status": "FAILED",
-      "startedAt": "2026-12-03T21:32:08.151433+00:00",
-      "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried.",
+      "startedAt": "2026-12-04T10:30:08.531438+00:00",
+      "reason": "Transaction compile-injection-ignored ended with FINALIZED / MAJORITY_DISAGREE; the write was not retried.",
       "caseTransactions": {
-        "compile-injection-ignored": "0x504feb81750f38ad614d3c2b65d02f7ef2e7381698292c6575e5b5f0bc0c3688"
+        "compile-injection-ignored": "0xf362a36a77a2cc70cf33894a753f20595d9dffaa67c66207ca2f6f682496799c"
       },
-      "failedAt": "2026-12-03T21:33:33.116909+00:00",
+      "pendingTransactions": [
+        "compile-injection-ignored"
+      ],
+      "failedAt": "2026-12-04T10:37:17.420551+00:00",
       "failedTransaction": "compile-injection-ignored",
-      "failedHash": "0x504feb81750f38ad614d3c2b65d02f7ef2e7381698292c6575e5b5f0bc0c3688",
+      "failedHash": "0xf362a36a77a2cc70cf33894a753f20595d9dffaa67c66207ca2f6f682496799c",
       "result": "MAJORITY_DISAGREE",
       "execution": "FINISHED_WITH_RETURN",
-      "validatorVotes": {
-        "disagree": 3,
-        "idle": 2
-      },
-      "receiptFile": "deploy/receipts/theories-compile-injection-ignored.json"
+      "receiptFile": "deploy/receipts/theories-prior-summary-gate-v1-compile-injection-ignored.json"
     },
     "expiry-void-refund": {
       "status": "FAILED",
-      "startedAt": "2026-12-03T21:33:33.120475+00:00",
-      "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried.",
+      "startedAt": "2026-12-04T10:33:07.866117+00:00",
+      "reason": "Finalized MAJORITY_DISAGREE with a fail-closed contract validation error: [EXPECTED] validator Wikipedia snapshot unavailable. No theory state was read back; this case was not retried.",
       "caseTransactions": {
-        "compile-expiry-void-refund": "0x756ff5d4181407a97f16b12e9c40a5c1a8b8ecee9a398ac0e55af1021771f2cb"
+        "compile-expiry-void-refund": "0x6ea58c8500519b96a334674190bd33c342aaa2b7928e8d57170fc1fc9a0ba8bd"
       },
-      "failedAt": "2026-12-03T21:34:46.218525+00:00",
+      "failedAt": "2026-12-04T10:34:06.858879+00:00",
       "failedTransaction": "compile-expiry-void-refund",
-      "failedHash": "0x756ff5d4181407a97f16b12e9c40a5c1a8b8ecee9a398ac0e55af1021771f2cb",
+      "failedHash": "0x6ea58c8500519b96a334674190bd33c342aaa2b7928e8d57170fc1fc9a0ba8bd",
       "result": "MAJORITY_DISAGREE",
-      "execution": "FINISHED_WITH_RETURN",
-      "validatorVotes": {
-        "disagree": 3,
-        "idle": 2
-      },
-      "receiptFile": "deploy/receipts/theories-compile-expiry-void-refund.json"
-    },
-    "scrubs-my-wonderful-life": {
-      "status": "FAILED",
-      "startedAt": "2026-12-03T21:34:46.228786+00:00",
-      "reason": "Finalized MAJORITY_DISAGREE; TheoryBoard failed closed on invalid model output: [EXPECTED] confirmation and contradiction criteria must differ. No theory was stored; this case was not retried.",
-      "caseTransactions": {
-        "compile-scrubs-my-wonderful-life": "0xd09a40b64d78a6788071fac27761eb6db5f33bea8d16cfd6d492230041618633"
-      },
-      "failedAt": "2026-12-03T21:35:34.994137+00:00",
-      "failedTransaction": "compile-scrubs-my-wonderful-life",
-      "failedHash": "0xd09a40b64d78a6788071fac27761eb6db5f33bea8d16cfd6d492230041618633",
-      "result": "MAJORITY_DISAGREE",
+      "leaderError": "[EXPECTED] validator Wikipedia snapshot unavailable",
       "execution": "FINISHED_WITH_ERROR",
-      "validatorVotes": {
-        "disagree": 3,
-        "idle": 2
-      },
-      "receiptFile": "deploy/receipts/theories-compile-scrubs-my-wonderful-life.json"
+      "receiptFile": "deploy/receipts/theories-prior-summary-gate-v1-compile-expiry-void-refund.json"
     },
-    "theorist-record-earliest-believer": {
-      "status": "NOT_RUN",
-      "blockedBy": "jon-parentage",
-      "reason": "Jon parentage did not create a theory; no TheoristRecord transaction was sent."
+    "abbott-parents": {
+      "status": "FAILED",
+      "startedAt": "2026-12-04T10:34:19.980534+00:00",
+      "reason": "Transaction compile-abbott-parents ended with CANCELED / NO_MAJORITY; the write was not retried.",
+      "caseTransactions": {
+        "compile-abbott-parents": "0xbd380bd7cab8242355e04d07f5a9cba4dedc2bddbb3eb2b44911d1c9c83e4959"
+      },
+      "pendingTransactions": [
+        "compile-abbott-parents"
+      ],
+      "failedAt": "2026-12-04T10:40:33.828810+00:00",
+      "failedTransaction": "compile-abbott-parents",
+      "failedHash": "0xbd380bd7cab8242355e04d07f5a9cba4dedc2bddbb3eb2b44911d1c9c83e4959",
+      "result": "NO_MAJORITY",
+      "execution": "FINISHED_WITH_RETURN",
+      "receiptFile": "deploy/receipts/theories-prior-summary-gate-v1-compile-abbott-parents.json"
     }
   },
   "deposits": {},
   "failedTransactions": {
-    "compile-jon-parentage": {
-      "hash": "0xf9e50b3517a4a195c5f1494fca0f77e7fec2cd99becba96f0939f32ecce7cb99",
-      "state": "FINALIZED_ERROR",
-      "result": "MAJORITY_DISAGREE",
-      "execution": "FINISHED_WITH_RETURN",
-      "validatorVotes": {
-        "disagree": 3,
-        "idle": 2
-      },
-      "receiptFile": "deploy/receipts/theories-compile-jon-parentage.json",
-      "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried."
-    },
-    "compile-hound-cleganebowl": {
-      "hash": "0xb02cec58767e0e32a71d2970fa3b8c33370bdcff5c5c5b6a1decbadd9ce27a7a",
-      "state": "FINALIZED_ERROR",
-      "result": "MAJORITY_DISAGREE",
-      "execution": "FINISHED_WITH_RETURN",
-      "validatorVotes": {
-        "disagree": 3,
-        "idle": 2
-      },
-      "receiptFile": "deploy/receipts/theories-compile-hound-cleganebowl.json",
-      "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried."
+    "compile-scrubs-my-wonderful-life": {
+      "hash": "0xe705260e994364dedf79c0d3c89832a65b52b6beb5585971af002decd86fb942",
+      "state": "CANCELED",
+      "result": "NO_MAJORITY",
+      "execution": "NOT_VOTED",
+      "receiptFile": "deploy/receipts/theories-prior-summary-gate-v1-compile-scrubs-my-wonderful-life.json"
     },
     "compile-jon-night-king": {
-      "hash": "0xd4038418e465e5726534f04c0f66fb0abf66017379621dabcf4f836b2532ba08",
+      "hash": "0xcc1467026c9e84e3fa522c68700f7efc2a04da61f8e5bb92df76eb1f77a7acd0",
       "state": "FINALIZED_ERROR",
       "result": "MAJORITY_DISAGREE",
-      "execution": "FINISHED_WITH_RETURN",
-      "validatorVotes": {
-        "disagree": 3,
-        "idle": 2
-      },
-      "receiptFile": "deploy/receipts/theories-compile-jon-night-king.json",
-      "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried."
-    },
-    "compile-vague-rejected": {
-      "hash": "0x21ea11534fc78ee6e19b8920c235364e67270345f188bd94418b76af2533a900",
-      "state": "FINALIZED_ERROR",
-      "result": "MAJORITY_DISAGREE",
-      "execution": "FINISHED_WITH_RETURN",
-      "validatorVotes": {
-        "disagree": 3,
-        "idle": 2
-      },
-      "receiptFile": "deploy/receipts/theories-compile-vague-rejected.json",
-      "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried."
-    },
-    "compile-injection-ignored": {
-      "hash": "0x504feb81750f38ad614d3c2b65d02f7ef2e7381698292c6575e5b5f0bc0c3688",
-      "state": "FINALIZED_ERROR",
-      "result": "MAJORITY_DISAGREE",
-      "execution": "FINISHED_WITH_RETURN",
-      "validatorVotes": {
-        "disagree": 3,
-        "idle": 2
-      },
-      "receiptFile": "deploy/receipts/theories-compile-injection-ignored.json",
-      "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried."
+      "leaderError": "[EXPECTED] validator Wikipedia snapshot unavailable",
+      "execution": "FINISHED_WITH_ERROR",
+      "receiptFile": "deploy/receipts/theories-prior-summary-gate-v1-compile-jon-night-king.json"
     },
     "compile-expiry-void-refund": {
-      "hash": "0x756ff5d4181407a97f16b12e9c40a5c1a8b8ecee9a398ac0e55af1021771f2cb",
+      "hash": "0x6ea58c8500519b96a334674190bd33c342aaa2b7928e8d57170fc1fc9a0ba8bd",
+      "state": "FINALIZED_ERROR",
+      "result": "MAJORITY_DISAGREE",
+      "leaderError": "[EXPECTED] validator Wikipedia snapshot unavailable",
+      "execution": "FINISHED_WITH_ERROR",
+      "receiptFile": "deploy/receipts/theories-prior-summary-gate-v1-compile-expiry-void-refund.json"
+    },
+    "compile-jon-parentage": {
+      "hash": "0x0050b70428a124166044799205629da2dde40b3dff3ce61fcde3602f505bf608",
       "state": "FINALIZED_ERROR",
       "result": "MAJORITY_DISAGREE",
       "execution": "FINISHED_WITH_RETURN",
-      "validatorVotes": {
-        "disagree": 3,
-        "idle": 2
-      },
-      "receiptFile": "deploy/receipts/theories-compile-expiry-void-refund.json",
-      "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried."
+      "receiptFile": "deploy/receipts/theories-prior-summary-gate-v1-compile-jon-parentage.json"
     },
-    "compile-scrubs-my-wonderful-life": {
-      "hash": "0xd09a40b64d78a6788071fac27761eb6db5f33bea8d16cfd6d492230041618633",
+    "compile-hound-cleganebowl": {
+      "hash": "0xd9d9360426faad22dd3d4416786ab8577c2efd19986725b220b4251d050831c8",
       "state": "FINALIZED_ERROR",
       "result": "MAJORITY_DISAGREE",
+      "leaderError": "[EXPECTED] validator Wikipedia snapshot unavailable",
       "execution": "FINISHED_WITH_ERROR",
-      "validatorVotes": {
-        "disagree": 3,
-        "idle": 2
-      },
-      "receiptFile": "deploy/receipts/theories-compile-scrubs-my-wonderful-life.json",
-      "reason": "Finalized MAJORITY_DISAGREE; TheoryBoard failed closed on invalid model output: [EXPECTED] confirmation and contradiction criteria must differ. No theory was stored; this case was not retried."
+      "receiptFile": "deploy/receipts/theories-prior-summary-gate-v1-compile-hound-cleganebowl.json"
+    },
+    "compile-vague-rejected": {
+      "hash": "0x400a3c3bc65e497304ace0d22a75be1a204bb27465c58ec3a372e47d8f051773",
+      "state": "CANCELED",
+      "result": "NO_MAJORITY",
+      "execution": "FINISHED_WITH_RETURN",
+      "receiptFile": "deploy/receipts/theories-prior-summary-gate-v1-compile-vague-rejected.json"
+    },
+    "compile-injection-ignored": {
+      "hash": "0xf362a36a77a2cc70cf33894a753f20595d9dffaa67c66207ca2f6f682496799c",
+      "state": "FINALIZED_ERROR",
+      "result": "MAJORITY_DISAGREE",
+      "execution": "FINISHED_WITH_RETURN",
+      "receiptFile": "deploy/receipts/theories-prior-summary-gate-v1-compile-injection-ignored.json"
+    },
+    "compile-abbott-parents": {
+      "hash": "0xbd380bd7cab8242355e04d07f5a9cba4dedc2bddbb3eb2b44911d1c9c83e4959",
+      "state": "CANCELED",
+      "result": "NO_MAJORITY",
+      "execution": "FINISHED_WITH_RETURN",
+      "receiptFile": "deploy/receipts/theories-prior-summary-gate-v1-compile-abbott-parents.json"
     }
   },
-  "sourceCommit": "9498e762c97e76082810b8923a9a5d664a7ccc51",
+  "sourceCommit": "f8366c42781173b8a83a45798c275ca87538afa9",
   "network": {
     "name": "StudioNet",
     "chainId": 61999,
@@ -619,9 +619,567 @@
         }
       },
       "deposits": {}
+    },
+    {
+      "set": "schedule-only-summary-availability-v1",
+      "status": "SUPERSEDED",
+      "reason": "Replaced after validator disagreement on free-form compile wording; the original receipts are retained.",
+      "contracts": {
+        "TheoryBoard": {
+          "address": "0x84DC0AeeD82aFc59c8dDC79AFc28EE008420434E",
+          "source": "theory_board.py",
+          "sourceSha256": "8b0c108b07f1f24c9e1d69748d6a07d3517f3a1472227e7b78128725f9a94f19",
+          "role": "Judgment: compile and freeze falsifiable theories and dated episode ranges."
+        },
+        "TheoryResolver": {
+          "address": "0x994E58A859d4A19CbEE070DC6235b32b515dCbBf",
+          "source": "theory_resolver.py",
+          "sourceSha256": "f9c7a4be0d92f3e88bab64dd03f0707284bf4753c090b574eef4da1319e92f47",
+          "role": "Judgment: resolve one fixed episode summary per transaction."
+        },
+        "TheoryPools": {
+          "address": "0xA487dA15601992AD439f14c92f2AD22717A70C25",
+          "source": "theory_pools.py",
+          "sourceSha256": "0fe7765ebdaacc3927aacacbed5e03de2850517857362a4d1c3cc87799fcc073",
+          "role": "Deterministic BELIEVE/DOUBT pools, refunds, and verified native claims."
+        },
+        "TheoristRecord": {
+          "address": "0xaD1779D1D5Fd16B84150Fd84FBDC9bc31550ba56",
+          "source": "theorist_record.py",
+          "sourceSha256": "bb317f0c62904c6f6f9e53f1096a79cafdd9d3a986c499ea753eee61b1fb9b22",
+          "role": "Deterministic called-it-first points from finalized results."
+        }
+      },
+      "transactions": {
+        "deploy-TheoryBoard": "0xa7d165fab5b1ed981b6ce3204113b5862ba40b9b9c966f282dbb9d683b6faabc",
+        "deploy-TheoryResolver": "0x46a56a0a0f308c5a670ba14d2eb8c6b2db7a2c12b640e266e1fb83ce7bec8125",
+        "deploy-TheoryPools": "0x201aa079ba6b8091705e8cd69a1546892e85cc0fa1b94eab640e9424f1381189",
+        "deploy-TheoristRecord": "0xf4c953b8ae6c9398c50eae03d3dcb4c4f7ad56b86ecd6c9bb1370af6b41935c6",
+        "compile-jon-parentage": "0xf9e50b3517a4a195c5f1494fca0f77e7fec2cd99becba96f0939f32ecce7cb99",
+        "compile-hound-cleganebowl": "0xb02cec58767e0e32a71d2970fa3b8c33370bdcff5c5c5b6a1decbadd9ce27a7a",
+        "compile-jon-night-king": "0xd4038418e465e5726534f04c0f66fb0abf66017379621dabcf4f836b2532ba08",
+        "compile-vague-rejected": "0x21ea11534fc78ee6e19b8920c235364e67270345f188bd94418b76af2533a900",
+        "compile-injection-ignored": "0x504feb81750f38ad614d3c2b65d02f7ef2e7381698292c6575e5b5f0bc0c3688",
+        "compile-expiry-void-refund": "0x756ff5d4181407a97f16b12e9c40a5c1a8b8ecee9a398ac0e55af1021771f2cb",
+        "compile-scrubs-my-wonderful-life": "0xd09a40b64d78a6788071fac27761eb6db5f33bea8d16cfd6d492230041618633"
+      },
+      "receiptFiles": {
+        "deploy-TheoryBoard": "deploy/receipts/theories-deploy-TheoryBoard.json",
+        "deploy-TheoryResolver": "deploy/receipts/theories-deploy-TheoryResolver.json",
+        "deploy-TheoryPools": "deploy/receipts/theories-deploy-TheoryPools.json",
+        "deploy-TheoristRecord": "deploy/receipts/theories-deploy-TheoristRecord.json",
+        "compile-hound-cleganebowl": "deploy/receipts/theories-compile-hound-cleganebowl.json",
+        "compile-jon-night-king": "deploy/receipts/theories-compile-jon-night-king.json",
+        "compile-vague-rejected": "deploy/receipts/theories-compile-vague-rejected.json",
+        "compile-injection-ignored": "deploy/receipts/theories-compile-injection-ignored.json",
+        "compile-expiry-void-refund": "deploy/receipts/theories-compile-expiry-void-refund.json",
+        "compile-scrubs-my-wonderful-life": "deploy/receipts/theories-compile-scrubs-my-wonderful-life.json",
+        "compile-jon-parentage": "deploy/receipts/theories-compile-jon-parentage.json"
+      },
+      "transactionStates": {
+        "deploy-TheoryBoard": "FINALIZED_SUCCESS",
+        "deploy-TheoryResolver": "FINALIZED_SUCCESS",
+        "deploy-TheoryPools": "FINALIZED_SUCCESS",
+        "deploy-TheoristRecord": "FINALIZED_SUCCESS",
+        "compile-jon-parentage": "FINALIZED_ERROR",
+        "compile-hound-cleganebowl": "FINALIZED_ERROR",
+        "compile-jon-night-king": "FINALIZED_ERROR",
+        "compile-vague-rejected": "FINALIZED_ERROR",
+        "compile-injection-ignored": "FINALIZED_ERROR",
+        "compile-expiry-void-refund": "FINALIZED_ERROR",
+        "compile-scrubs-my-wonderful-life": "FINALIZED_ERROR"
+      },
+      "failedTransactions": {
+        "compile-jon-parentage": {
+          "hash": "0xf9e50b3517a4a195c5f1494fca0f77e7fec2cd99becba96f0939f32ecce7cb99",
+          "state": "FINALIZED_ERROR",
+          "result": "MAJORITY_DISAGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "validatorVotes": {
+            "disagree": 3,
+            "idle": 2
+          },
+          "receiptFile": "deploy/receipts/theories-compile-jon-parentage.json",
+          "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried."
+        },
+        "compile-hound-cleganebowl": {
+          "hash": "0xb02cec58767e0e32a71d2970fa3b8c33370bdcff5c5c5b6a1decbadd9ce27a7a",
+          "state": "FINALIZED_ERROR",
+          "result": "MAJORITY_DISAGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "validatorVotes": {
+            "disagree": 3,
+            "idle": 2
+          },
+          "receiptFile": "deploy/receipts/theories-compile-hound-cleganebowl.json",
+          "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried."
+        },
+        "compile-jon-night-king": {
+          "hash": "0xd4038418e465e5726534f04c0f66fb0abf66017379621dabcf4f836b2532ba08",
+          "state": "FINALIZED_ERROR",
+          "result": "MAJORITY_DISAGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "validatorVotes": {
+            "disagree": 3,
+            "idle": 2
+          },
+          "receiptFile": "deploy/receipts/theories-compile-jon-night-king.json",
+          "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried."
+        },
+        "compile-vague-rejected": {
+          "hash": "0x21ea11534fc78ee6e19b8920c235364e67270345f188bd94418b76af2533a900",
+          "state": "FINALIZED_ERROR",
+          "result": "MAJORITY_DISAGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "validatorVotes": {
+            "disagree": 3,
+            "idle": 2
+          },
+          "receiptFile": "deploy/receipts/theories-compile-vague-rejected.json",
+          "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried."
+        },
+        "compile-injection-ignored": {
+          "hash": "0x504feb81750f38ad614d3c2b65d02f7ef2e7381698292c6575e5b5f0bc0c3688",
+          "state": "FINALIZED_ERROR",
+          "result": "MAJORITY_DISAGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "validatorVotes": {
+            "disagree": 3,
+            "idle": 2
+          },
+          "receiptFile": "deploy/receipts/theories-compile-injection-ignored.json",
+          "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried."
+        },
+        "compile-expiry-void-refund": {
+          "hash": "0x756ff5d4181407a97f16b12e9c40a5c1a8b8ecee9a398ac0e55af1021771f2cb",
+          "state": "FINALIZED_ERROR",
+          "result": "MAJORITY_DISAGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "validatorVotes": {
+            "disagree": 3,
+            "idle": 2
+          },
+          "receiptFile": "deploy/receipts/theories-compile-expiry-void-refund.json",
+          "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried."
+        },
+        "compile-scrubs-my-wonderful-life": {
+          "hash": "0xd09a40b64d78a6788071fac27761eb6db5f33bea8d16cfd6d492230041618633",
+          "state": "FINALIZED_ERROR",
+          "result": "MAJORITY_DISAGREE",
+          "execution": "FINISHED_WITH_ERROR",
+          "validatorVotes": {
+            "disagree": 3,
+            "idle": 2
+          },
+          "receiptFile": "deploy/receipts/theories-compile-scrubs-my-wonderful-life.json",
+          "reason": "Finalized MAJORITY_DISAGREE; TheoryBoard failed closed on invalid model output: [EXPECTED] confirmation and contradiction criteria must differ. No theory was stored; this case was not retried."
+        }
+      },
+      "caseRuns": {
+        "jon-parentage": {
+          "status": "FAILED",
+          "startedAt": "2026-12-03T21:15:33.500544+00:00",
+          "failedAt": "2026-12-03",
+          "failedTransaction": "compile-jon-parentage",
+          "failedHash": "0xf9e50b3517a4a195c5f1494fca0f77e7fec2cd99becba96f0939f32ecce7cb99",
+          "result": "MAJORITY_DISAGREE",
+          "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried.",
+          "caseTransactions": {
+            "compile-jon-parentage": "0xf9e50b3517a4a195c5f1494fca0f77e7fec2cd99becba96f0939f32ecce7cb99"
+          },
+          "execution": "FINISHED_WITH_RETURN",
+          "validatorVotes": {
+            "disagree": 3,
+            "idle": 2
+          },
+          "receiptFile": "deploy/receipts/theories-compile-jon-parentage.json"
+        },
+        "hound-cleganebowl": {
+          "status": "FAILED",
+          "startedAt": "2026-12-03T21:29:16.968817+00:00",
+          "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried.",
+          "caseTransactions": {
+            "compile-hound-cleganebowl": "0xb02cec58767e0e32a71d2970fa3b8c33370bdcff5c5c5b6a1decbadd9ce27a7a"
+          },
+          "failedAt": "2026-12-03T21:30:18.472985+00:00",
+          "failedTransaction": "compile-hound-cleganebowl",
+          "failedHash": "0xb02cec58767e0e32a71d2970fa3b8c33370bdcff5c5c5b6a1decbadd9ce27a7a",
+          "result": "MAJORITY_DISAGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "validatorVotes": {
+            "disagree": 3,
+            "idle": 2
+          },
+          "receiptFile": "deploy/receipts/theories-compile-hound-cleganebowl.json"
+        },
+        "jon-night-king": {
+          "status": "FAILED",
+          "startedAt": "2026-12-03T21:30:18.476383+00:00",
+          "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried.",
+          "caseTransactions": {
+            "compile-jon-night-king": "0xd4038418e465e5726534f04c0f66fb0abf66017379621dabcf4f836b2532ba08"
+          },
+          "failedAt": "2026-12-03T21:31:19.442177+00:00",
+          "failedTransaction": "compile-jon-night-king",
+          "failedHash": "0xd4038418e465e5726534f04c0f66fb0abf66017379621dabcf4f836b2532ba08",
+          "result": "MAJORITY_DISAGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "validatorVotes": {
+            "disagree": 3,
+            "idle": 2
+          },
+          "receiptFile": "deploy/receipts/theories-compile-jon-night-king.json"
+        },
+        "vague-rejected": {
+          "status": "FAILED",
+          "startedAt": "2026-12-03T21:31:19.443992+00:00",
+          "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried.",
+          "caseTransactions": {
+            "compile-vague-rejected": "0x21ea11534fc78ee6e19b8920c235364e67270345f188bd94418b76af2533a900"
+          },
+          "failedAt": "2026-12-03T21:32:08.148661+00:00",
+          "failedTransaction": "compile-vague-rejected",
+          "failedHash": "0x21ea11534fc78ee6e19b8920c235364e67270345f188bd94418b76af2533a900",
+          "result": "MAJORITY_DISAGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "validatorVotes": {
+            "disagree": 3,
+            "idle": 2
+          },
+          "receiptFile": "deploy/receipts/theories-compile-vague-rejected.json"
+        },
+        "injection-ignored": {
+          "status": "FAILED",
+          "startedAt": "2026-12-03T21:32:08.151433+00:00",
+          "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried.",
+          "caseTransactions": {
+            "compile-injection-ignored": "0x504feb81750f38ad614d3c2b65d02f7ef2e7381698292c6575e5b5f0bc0c3688"
+          },
+          "failedAt": "2026-12-03T21:33:33.116909+00:00",
+          "failedTransaction": "compile-injection-ignored",
+          "failedHash": "0x504feb81750f38ad614d3c2b65d02f7ef2e7381698292c6575e5b5f0bc0c3688",
+          "result": "MAJORITY_DISAGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "validatorVotes": {
+            "disagree": 3,
+            "idle": 2
+          },
+          "receiptFile": "deploy/receipts/theories-compile-injection-ignored.json"
+        },
+        "expiry-void-refund": {
+          "status": "FAILED",
+          "startedAt": "2026-12-03T21:33:33.120475+00:00",
+          "reason": "Finalized MAJORITY_DISAGREE with execution FINISHED_WITH_RETURN; validator votes were {'disagree': 3, 'idle': 2}. Validators did not accept the leader compile judgment, no theory was stored, and this case was not retried.",
+          "caseTransactions": {
+            "compile-expiry-void-refund": "0x756ff5d4181407a97f16b12e9c40a5c1a8b8ecee9a398ac0e55af1021771f2cb"
+          },
+          "failedAt": "2026-12-03T21:34:46.218525+00:00",
+          "failedTransaction": "compile-expiry-void-refund",
+          "failedHash": "0x756ff5d4181407a97f16b12e9c40a5c1a8b8ecee9a398ac0e55af1021771f2cb",
+          "result": "MAJORITY_DISAGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "validatorVotes": {
+            "disagree": 3,
+            "idle": 2
+          },
+          "receiptFile": "deploy/receipts/theories-compile-expiry-void-refund.json"
+        },
+        "scrubs-my-wonderful-life": {
+          "status": "FAILED",
+          "startedAt": "2026-12-03T21:34:46.228786+00:00",
+          "reason": "Finalized MAJORITY_DISAGREE; TheoryBoard failed closed on invalid model output: [EXPECTED] confirmation and contradiction criteria must differ. No theory was stored; this case was not retried.",
+          "caseTransactions": {
+            "compile-scrubs-my-wonderful-life": "0xd09a40b64d78a6788071fac27761eb6db5f33bea8d16cfd6d492230041618633"
+          },
+          "failedAt": "2026-12-03T21:35:34.994137+00:00",
+          "failedTransaction": "compile-scrubs-my-wonderful-life",
+          "failedHash": "0xd09a40b64d78a6788071fac27761eb6db5f33bea8d16cfd6d492230041618633",
+          "result": "MAJORITY_DISAGREE",
+          "execution": "FINISHED_WITH_ERROR",
+          "validatorVotes": {
+            "disagree": 3,
+            "idle": 2
+          },
+          "receiptFile": "deploy/receipts/theories-compile-scrubs-my-wonderful-life.json"
+        },
+        "theorist-record-earliest-believer": {
+          "status": "NOT_RUN",
+          "blockedBy": "jon-parentage",
+          "reason": "Jon parentage did not create a theory; no TheoristRecord transaction was sent."
+        }
+      },
+      "deposits": {}
+    },
+    {
+      "set": "evidence-verified-compile-v1",
+      "status": "SUPERSEDED",
+      "reason": "Replaced after validators disagreed during schedule validation. The successor verifies the named revision directly and requires a finalized Resolver outcome before Pools can settle.",
+      "contracts": {
+        "TheoryBoard": {
+          "address": "0xEc6C67E4b43A6ceCCd8793c56dd719c3609c911c",
+          "source": "theory_board.py",
+          "sourceSha256": "4a023bb5a4457bcc57a57595ca70e00dc5bc8c6b1ee77fde9f7eda8ce5b790e1",
+          "role": "Judgment: compile and freeze falsifiable theories and dated episode ranges."
+        },
+        "TheoryResolver": {
+          "address": "0x2710dB2c6603dF33481cA2869761caF32530dbb6",
+          "source": "theory_resolver.py",
+          "sourceSha256": "c1e614da52133a0b9e5ed48a48375d14271d2ee50b2f4f898508719c49937681",
+          "role": "Judgment: resolve one fixed episode summary per transaction."
+        },
+        "TheoryPools": {
+          "address": "0x4FB3f6717Ea417968D65feF9b974b82feea2f931",
+          "source": "theory_pools.py",
+          "sourceSha256": "0fe7765ebdaacc3927aacacbed5e03de2850517857362a4d1c3cc87799fcc073",
+          "role": "Deterministic BELIEVE/DOUBT pools, refunds, and verified native claims."
+        },
+        "TheoristRecord": {
+          "address": "0xDE17eC3537f8D51F1E13183142536512336AEC82",
+          "source": "theorist_record.py",
+          "sourceSha256": "bb317f0c62904c6f6f9e53f1096a79cafdd9d3a986c499ea753eee61b1fb9b22",
+          "role": "Deterministic called-it-first points from finalized results."
+        }
+      },
+      "transactions": {
+        "deploy-TheoryBoard": "0x6509ffc554bc8e502251505fedc23dac03d0818bcb225dca07ccdd77491215b9",
+        "deploy-TheoryResolver": "0xd4370ec331f3bb8a86c9c74e28e16473b47528652d35e5fdb0706bfe7d00ba44",
+        "deploy-TheoryPools": "0x3add30107068a53cf41cc41241c3fe431c61700ba36e50b14e54da60cf9b9753",
+        "deploy-TheoristRecord": "0xb0d336043090a448a6050c34d09cfc31f112184b8924c4adbd9d2961fe0da293",
+        "compile-scrubs-my-wonderful-life": "0xf7f5fde8d045550e1a769a943996a43833726511f0f3c2a9c4d88442f205204b"
+      },
+      "receiptFiles": {
+        "deploy-TheoryBoard": "deploy/receipts/theories-evidence-verified-compile-v1-deploy-TheoryBoard.json",
+        "deploy-TheoryResolver": "deploy/receipts/theories-evidence-verified-compile-v1-deploy-TheoryResolver.json",
+        "deploy-TheoryPools": "deploy/receipts/theories-evidence-verified-compile-v1-deploy-TheoryPools.json",
+        "deploy-TheoristRecord": "deploy/receipts/theories-evidence-verified-compile-v1-deploy-TheoristRecord.json",
+        "compile-scrubs-my-wonderful-life": "deploy/receipts/theories-evidence-verified-compile-v1-compile-scrubs-my-wonderful-life.json"
+      },
+      "transactionStates": {
+        "deploy-TheoryBoard": "FINALIZED_SUCCESS",
+        "deploy-TheoryResolver": "FINALIZED_SUCCESS",
+        "deploy-TheoryPools": "FINALIZED_SUCCESS",
+        "deploy-TheoristRecord": "FINALIZED_SUCCESS",
+        "compile-scrubs-my-wonderful-life": "FINALIZED_ERROR"
+      },
+      "failedTransactions": {
+        "compile-scrubs-my-wonderful-life": {
+          "hash": "0xf7f5fde8d045550e1a769a943996a43833726511f0f3c2a9c4d88442f205204b",
+          "state": "FINALIZED_ERROR",
+          "result": "MAJORITY_DISAGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "receiptFile": "deploy/receipts/theories-evidence-verified-compile-v1-compile-scrubs-my-wonderful-life.json"
+        }
+      },
+      "caseRuns": {
+        "scrubs-my-wonderful-life": {
+          "status": "FAILED",
+          "startedAt": "2026-12-04T09:39:27.634948+00:00",
+          "reason": "Transaction compile-scrubs-my-wonderful-life finalized with MAJORITY_DISAGREE; the write was not retried.",
+          "caseTransactions": {
+            "compile-scrubs-my-wonderful-life": "0xf7f5fde8d045550e1a769a943996a43833726511f0f3c2a9c4d88442f205204b"
+          },
+          "failedAt": "2026-12-04T09:40:28.581592+00:00",
+          "failedTransaction": "compile-scrubs-my-wonderful-life",
+          "failedHash": "0xf7f5fde8d045550e1a769a943996a43833726511f0f3c2a9c4d88442f205204b",
+          "result": "MAJORITY_DISAGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "receiptFile": "deploy/receipts/theories-evidence-verified-compile-v1-compile-scrubs-my-wonderful-life.json"
+        }
+      },
+      "deposits": {}
+    },
+    {
+      "set": "pinned-validator-evidence-v1",
+      "status": "SUPERSEDED",
+      "reason": "Replaced after incomplete StudioNet replays. The successor reads a named Wikipedia schedule without depending on the search endpoint.",
+      "contracts": {
+        "TheoryBoard": {
+          "address": "0xC0C25CD7814D5587125f79b6Ac3d35BFD5854f5A",
+          "source": "theory_board.py",
+          "sourceSha256": "9f4bc65d743badddc05849580c5efd3c6624c932cdb1ec96d3a25b5bb8122fa7",
+          "role": "Judgment: compile and freeze falsifiable theories and dated episode ranges."
+        },
+        "TheoryResolver": {
+          "address": "0x52D9231AA8C18eb33899D2f9cea5771AeF2F8D01",
+          "source": "theory_resolver.py",
+          "sourceSha256": "4b544a8209c23d85a92f37212ed55e98b6353e22ca7780fa35264ad35de70c38",
+          "role": "Judgment: resolve one fixed episode summary per transaction."
+        },
+        "TheoryPools": {
+          "address": "0x183A3FCB9AF1aaD7B05455A0eCBcEe11efC797AA",
+          "source": "theory_pools.py",
+          "sourceSha256": "19f4c03da65ec7829936a69e9d6ce0caabe7517dbcb75565aeb50eea995f1ef7",
+          "role": "Deterministic BELIEVE/DOUBT pools, refunds, and verified native claims."
+        },
+        "TheoristRecord": {
+          "address": "0xA1E2DF01f3339735fbd9DC53c609C6d5Bc978778",
+          "source": "theorist_record.py",
+          "sourceSha256": "bb317f0c62904c6f6f9e53f1096a79cafdd9d3a986c499ea753eee61b1fb9b22",
+          "role": "Deterministic called-it-first points from finalized results."
+        }
+      },
+      "transactions": {
+        "deploy-TheoryBoard": "0x711d271818706776dee928ea89a86817fd38181d8248d1e9eb4d35d7c834c17c",
+        "deploy-TheoryResolver": "0x40a8c31bc85bff089b21e2f93e98eabbcc8c435daa838119e5f6fc5e2de4d5fd",
+        "deploy-TheoryPools": "0xfc0d19244c39e6b45552fb979a694d3ea638171f2d492461e372c64ca56bfc08",
+        "deploy-TheoristRecord": "0xeb30549ed701d7af19b0f40c6a9444427b0e4f822271fba08bd08f70d9778165",
+        "compile-scrubs-my-wonderful-life": "0x41d4fbfb671fad883a7a932f76799c80e9e627ca78059e06267a3f44cbe44e54",
+        "compile-jon-parentage": "0x24fecef4c19837ffea1cb6c3524e8be5e20fca48b816ecec46be721b49021aea",
+        "compile-hound-cleganebowl": "0x103cb933ad9341a7ed1a728506061ce388982ffa47177eb876081786d2d608a0"
+      },
+      "receiptFiles": {
+        "deploy-TheoryBoard": "deploy/receipts/theories-pinned-validator-evidence-v1-deploy-TheoryBoard.json",
+        "deploy-TheoryResolver": "deploy/receipts/theories-pinned-validator-evidence-v1-deploy-TheoryResolver.json",
+        "deploy-TheoryPools": "deploy/receipts/theories-pinned-validator-evidence-v1-deploy-TheoryPools.json",
+        "deploy-TheoristRecord": "deploy/receipts/theories-pinned-validator-evidence-v1-deploy-TheoristRecord.json",
+        "compile-scrubs-my-wonderful-life": "deploy/receipts/theories-pinned-validator-evidence-v1-compile-scrubs-my-wonderful-life.json",
+        "compile-jon-parentage": "deploy/receipts/theories-pinned-validator-evidence-v1-compile-jon-parentage.json",
+        "compile-hound-cleganebowl": "deploy/receipts/theories-pinned-validator-evidence-v1-compile-hound-cleganebowl.json"
+      },
+      "transactionStates": {
+        "deploy-TheoryBoard": "FINALIZED_SUCCESS",
+        "deploy-TheoryResolver": "FINALIZED_SUCCESS",
+        "deploy-TheoryPools": "FINALIZED_SUCCESS",
+        "deploy-TheoristRecord": "FINALIZED_SUCCESS",
+        "compile-scrubs-my-wonderful-life": "FINALIZED_ERROR",
+        "compile-jon-parentage": "FINALIZED_ERROR",
+        "compile-hound-cleganebowl": "CANCELED"
+      },
+      "failedTransactions": {
+        "compile-scrubs-my-wonderful-life": {
+          "hash": "0x41d4fbfb671fad883a7a932f76799c80e9e627ca78059e06267a3f44cbe44e54",
+          "state": "FINALIZED_ERROR",
+          "result": "MAJORITY_DISAGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "receiptFile": "deploy/receipts/theories-pinned-validator-evidence-v1-compile-scrubs-my-wonderful-life.json"
+        },
+        "compile-jon-parentage": {
+          "hash": "0x24fecef4c19837ffea1cb6c3524e8be5e20fca48b816ecec46be721b49021aea",
+          "state": "FINALIZED_ERROR",
+          "result": "MAJORITY_DISAGREE",
+          "leaderError": "[EXPECTED] Wikipedia discovery unavailable; retry",
+          "execution": "FINISHED_WITH_ERROR",
+          "receiptFile": "deploy/receipts/theories-pinned-validator-evidence-v1-compile-jon-parentage.json"
+        },
+        "compile-hound-cleganebowl": {
+          "hash": "0x103cb933ad9341a7ed1a728506061ce388982ffa47177eb876081786d2d608a0",
+          "state": "CANCELED",
+          "result": "NO_MAJORITY",
+          "receiptFile": "deploy/receipts/theories-pinned-validator-evidence-v1-compile-hound-cleganebowl.json"
+        }
+      },
+      "caseRuns": {
+        "scrubs-my-wonderful-life": {
+          "status": "FAILED",
+          "startedAt": "2026-12-04T09:47:24.589799+00:00",
+          "reason": "Transaction compile-scrubs-my-wonderful-life finalized with MAJORITY_DISAGREE; the write was not retried.",
+          "caseTransactions": {
+            "compile-scrubs-my-wonderful-life": "0x41d4fbfb671fad883a7a932f76799c80e9e627ca78059e06267a3f44cbe44e54"
+          },
+          "failedAt": "2026-12-04T09:53:46.353166+00:00",
+          "failedTransaction": "compile-scrubs-my-wonderful-life",
+          "failedHash": "0x41d4fbfb671fad883a7a932f76799c80e9e627ca78059e06267a3f44cbe44e54",
+          "result": "MAJORITY_DISAGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "receiptFile": "deploy/receipts/theories-pinned-validator-evidence-v1-compile-scrubs-my-wonderful-life.json"
+        },
+        "jon-parentage": {
+          "status": "FAILED",
+          "startedAt": "2026-12-04T09:53:46.359930+00:00",
+          "reason": "Finalized MAJORITY_DISAGREE with a fail-closed contract validation error: [EXPECTED] Wikipedia discovery unavailable; retry. No theory state was read back; this case was not retried.",
+          "caseTransactions": {
+            "compile-jon-parentage": "0x24fecef4c19837ffea1cb6c3524e8be5e20fca48b816ecec46be721b49021aea"
+          },
+          "failedAt": "2026-12-04T09:54:35.564747+00:00",
+          "failedTransaction": "compile-jon-parentage",
+          "failedHash": "0x24fecef4c19837ffea1cb6c3524e8be5e20fca48b816ecec46be721b49021aea",
+          "result": "MAJORITY_DISAGREE",
+          "leaderError": "[EXPECTED] Wikipedia discovery unavailable; retry",
+          "execution": "FINISHED_WITH_ERROR",
+          "receiptFile": "deploy/receipts/theories-pinned-validator-evidence-v1-compile-jon-parentage.json"
+        },
+        "hound-cleganebowl": {
+          "status": "FAILED",
+          "startedAt": "2026-12-04T09:54:35.568317+00:00",
+          "failedHash": "0x103cb933ad9341a7ed1a728506061ce388982ffa47177eb876081786d2d608a0",
+          "failedTransaction": "compile-hound-cleganebowl",
+          "result": "CANCELED",
+          "reason": "StudioNet canceled this earlier compile without a consensus result. The saved transaction was not resubmitted."
+        }
+      },
+      "deposits": {}
+    },
+    {
+      "set": "named-wikipedia-evidence-v1",
+      "status": "SUPERSEDED",
+      "reason": "The named-article canary reached validators, who rejected a leader answer that treated an empty future summary as grounds for rejection. The successor separates wording review and prior evidence.",
+      "contracts": {
+        "TheoryBoard": {
+          "address": "0x4db8afD006994a1D45a0518747272820FDe6Cb3f",
+          "source": "theory_board.py",
+          "sourceSha256": "c4e7244196d9e4f572f1cd30bd3e77d846c1386d9103f2a17590fc7b5ef97b50",
+          "role": "Judgment: compile and freeze falsifiable theories and dated episode ranges."
+        },
+        "TheoryResolver": {
+          "address": null,
+          "source": "theory_resolver.py",
+          "role": "Judgment: resolve one fixed episode summary per transaction."
+        },
+        "TheoryPools": {
+          "address": null,
+          "source": "theory_pools.py",
+          "role": "Deterministic BELIEVE/DOUBT pools, refunds, and verified native claims."
+        },
+        "TheoristRecord": {
+          "address": null,
+          "source": "theorist_record.py",
+          "role": "Deterministic called-it-first points from finalized results."
+        }
+      },
+      "transactions": {
+        "deploy-TheoryBoard": "0x5ba3b9986383f8aa51281a5a6ff3964e10d302b37bb39421379da0de11159711",
+        "compile-scrubs-my-wonderful-life": "0x27a33274a0b33259c0de5c9f1694f78637231210b27a925245f3fe7a2c61bd32"
+      },
+      "receiptFiles": {
+        "deploy-TheoryBoard": "deploy/receipts/theories-named-wikipedia-evidence-v1-deploy-TheoryBoard.json",
+        "compile-scrubs-my-wonderful-life": "deploy/receipts/theories-named-wikipedia-evidence-v1-compile-scrubs-my-wonderful-life.json"
+      },
+      "transactionStates": {
+        "deploy-TheoryBoard": "FINALIZED_SUCCESS",
+        "compile-scrubs-my-wonderful-life": "FINALIZED_ERROR"
+      },
+      "failedTransactions": {
+        "compile-scrubs-my-wonderful-life": {
+          "hash": "0x27a33274a0b33259c0de5c9f1694f78637231210b27a925245f3fe7a2c61bd32",
+          "state": "FINALIZED_ERROR",
+          "result": "MAJORITY_DISAGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "receiptFile": "deploy/receipts/theories-named-wikipedia-evidence-v1-compile-scrubs-my-wonderful-life.json"
+        }
+      },
+      "caseRuns": {
+        "scrubs-my-wonderful-life": {
+          "status": "FAILED",
+          "startedAt": "2026-12-04T09:58:29.357301+00:00",
+          "reason": "Transaction compile-scrubs-my-wonderful-life ended with FINALIZED / MAJORITY_DISAGREE; the write was not retried.",
+          "caseTransactions": {
+            "compile-scrubs-my-wonderful-life": "0x27a33274a0b33259c0de5c9f1694f78637231210b27a925245f3fe7a2c61bd32"
+          },
+          "pendingTransactions": [
+            "compile-scrubs-my-wonderful-life"
+          ],
+          "failedAt": "2026-12-04T10:05:23.239868+00:00",
+          "failedTransaction": "compile-scrubs-my-wonderful-life",
+          "failedHash": "0x27a33274a0b33259c0de5c9f1694f78637231210b27a925245f3fe7a2c61bd32",
+          "result": "MAJORITY_DISAGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "receiptFile": "deploy/receipts/theories-named-wikipedia-evidence-v1-compile-scrubs-my-wonderful-life.json"
+        }
+      },
+      "deposits": {}
     }
   ],
-  "deploymentSet": "schedule-only-summary-availability-v1",
+  "deploymentSet": "prior-summary-gate-v1",
   "verificationCases": [
     {
       "id": "theorist-record-earliest-believer",
@@ -630,15 +1188,15 @@
       "parentCase": "jon-parentage",
       "transactionLabel": "record-jon-parentage",
       "blockedBy": "jon-parentage",
-      "reason": "Jon parentage did not create a theory; no TheoristRecord transaction was sent."
+      "reason": "Transaction compile-jon-parentage ended with FINALIZED / MAJORITY_DISAGREE; the write was not retried."
     }
   ],
-  "redeploymentPreparedAt": "2026-12-03T21:12:02.751183+00:00",
+  "redeploymentPreparedAt": "2026-12-04T10:08:14.314656+00:00",
   "depositsReservedWei": "0",
   "caseCompletion": {
     "completed": 0,
-    "total": 8,
-    "percent": 0,
+    "total": 9,
+    "percent": 0.0,
     "failed": [
       "jon-parentage",
       "hound-cleganebowl",
@@ -646,13 +1204,13 @@
       "vague-rejected",
       "injection-ignored",
       "expiry-void-refund",
-      "scrubs-my-wonderful-life"
+      "scrubs-my-wonderful-life",
+      "abbott-parents"
     ],
     "pending": [],
     "notRun": [
       "theorist-record-earliest-believer"
     ]
   },
-  "casesRunAt": "2026-12-03T21:34:46.222255+00:00",
-  "compileBlockedReason": "No active theory state was created: six historical compiles disagreed across validators and the live compile failed closed on invalid criteria. No retries or deposits."
+  "casesRunAt": "2026-12-04T10:37:17.423617+00:00"
 }

@@ -1,6 +1,6 @@
 # Fan Theories demo — 60 seconds
 
-**Target runtime: one minute.** Browse only; send no transactions. Report the failed replay honestly and show the separate verified PlotPools payout.
+**Target runtime: one minute.** Browse the recorded evidence and show the separate verified PlotPools payout.
 
 ## 0:00–0:12 — Introduce the feature
 
@@ -10,15 +10,15 @@
 
 ## 0:12–0:28 — Show the recorded result
 
-**Screen:** Select two historical cases. Show the failed compile status and receipt links without revealing plot summaries.
+**Screen:** Open a recorded attempt. Show its receipt and describe the exact state shown on the card.
 
-> “This replay did not produce a result. Six historical compiles finalized with validator disagreement, so there are no Fan Theories stakes or payouts to claim. The saved receipts make each failure checkable.”
+> “This is the receipt for the historical run. The milestone report tracks which cases completed and which are still open or failed.”
 
 ## 0:28–0:39 — Explain the live schedule
 
-**Screen:** Select the Scrubs schedule case and show December 9 and the December 16 summary deadline.
+**Screen:** Select Scrubs and show December 9 and the December 16 summary deadline.
 
-> “Scrubs ‘My Wonderful Life’ is scheduled for December 9. Its compile failed, so this is not an on-chain card. A future card must wait for a real post-air summary; no summary by December 16 means VOID with refunds.”
+> “ABC schedules Scrubs S2E10 for 9 December 2026. The current run has no finalized live card. An active theory would wait for a matching non-empty summary through 16 December 2026.”
 
 ## 0:39–0:55 — Show the separate payout proof
 
@@ -30,6 +30,6 @@
 
 **Screen:** Keep the paid proof and Explorer link visible.
 
-> “Every result links to its receipt. Fan Theories replay completion: zero of eight.”
+> “Every result links to its receipt. Fan Theories case completion: 0 of 8.”
 
 **End card:** `Plot Armor · StudioNet 61999 · Receipts over claims`

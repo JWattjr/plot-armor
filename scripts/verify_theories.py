@@ -313,6 +313,7 @@ def main():
              'Failed transaction state must be finalized or canceled: ' + label)
 
     paid_claims = verify_cases(source_parser())
+    board_ids = read('TheoryBoard', 'get_ids')
     used, cap, reserved = verify_deposits()
     pool_state = read('TheoryPools', 'get_cap')
     need(pool_state == {'cap': cap, 'deposited': used, 'reserved': reserved},
@@ -338,7 +339,7 @@ def main():
          'Recorded case completion does not reconcile with case states')
     status = 'COMPLETE' if cases and count == len(cases) else 'INCOMPLETE'
     print(json.dumps({'status': status, 'contractsVerified': contract_count,
-                      'transactionsVerified': tx_count, 'poolState': pool_state,
+                      'transactionsVerified': tx_count, 'boardIds': board_ids, 'poolState': pool_state,
                       'paidClaims': paid_claims, 'officialLiveSchedules': schedules,
                       'completion': completion, 'cases': dict(cases),
                       'mode': 'read-only', 'userAgent': UA}, indent=2))

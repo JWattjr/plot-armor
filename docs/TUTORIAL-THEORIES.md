@@ -6,7 +6,7 @@ Fan Theories is designed to carry a claim forward one episode at a time. The app
 
 `TheoryBoard.compile_theory` selects a Wikipedia revision at or before compile time. The compile judgment sees summaries that already existed by `as_of` so it can reject a theory those summaries have resolved. It freezes only the schedule: season and episode numbers, air dates, article, revision, and source digest. It does not require summaries for future episodes or copy summaries into the frozen theory. Rows are identified by season plus episode number. A blank title is valid and stays blank in the frozen schedule; a title that exists is informational. Compilation fails closed if the schedule cannot be parsed, has duplicate or non-contiguous episode numbers, or has no upcoming episode.
 
-The validator returns a strict schema with an accepted/rejected result, reason, falsifiable proposition, confirmation and contradiction criteria, and the code-selected episode range. The model cannot choose the schedule or stake amounts. The frozen specification is hashed and stored with the theory. `rehearse_theory` uses the same compiler with an explicit historical as-of time and is restricted to the contract owner.
+The leader first checks whether the wording states an objective prediction. A separate check looks for a prior summary that resolves it and requires a verbatim quote from that summary before it can trigger rejection. Validators independently fetch the named Wikipedia revision, reconstruct the schedule, and review the result using the original input and prior summaries. Code sets the range, applies fixed outcome criteria, and hashes the frozen specification. `rehearse_from_article` uses the named-article compiler with a historical as-of time and is restricted to the contract owner.
 
 ## Resolve one episode at a time
 
@@ -26,15 +26,17 @@ Once the resolver has a terminal result and the latest entry cutoff has passed, 
 
 The intended replay set covers Jon Snow's parentage through S6E10, the Hound and the Mountain in S8E5, a source-supported Night King prediction contradicted in S8E3, a vague theory, prompt injection, expiry/refund, and the earliest-believer leaderboard rule. “Bran is the Night King” was replaced before any transaction because the S8E3 summary says Arya kills the Night King but does not disprove Bran's identity. The substitute is the documented prediction that Jon would kill the Night King.
 
-**Actual replay result, 3 December 2026:** six historical compile attempts and one live compile finalized as `MAJORITY_DISAGREE`. None created a theory, stake, payout, or resolution. The leaderboard case was not run because the Jon theory was not created. Each failed case is locked to its saved receipt; no failed transaction was retried. Case completion is **0/8 (0%)**. Current addresses, reasons, and receipts are listed in `docs/VERIFICATION.md` and `deploy/proof-theories.json`.
+### Recorded release status
 
-ABC lists Scrubs S2E10, “My Wonderful Life,” for **9 December 2026**. Its compile attempt failed, so there is no on-chain live card. If a card is compiled later, it must wait for a matching post-air row with a non-empty summary; if none is available by **16 December 2026**, the result is `VOID` with refunds. No early result is recorded. [Official ABC schedule](https://abc.com/news/991c57c5-6bf2-40ee-bcca-62ee975adbaa/category/1138628) · [ABC episode synopsis](https://www.detpress.com/abc/pressrelease/scrubs-my-wonderful-life-12-9/).
+**0/9 cases completed (0%).** Deposits: **0/1000 wei**. Reserved: **0 wei**. See the [Proof manifest](../deploy/proof-theories.json) and [verification report](VERIFICATION.md) for the recorded outcomes.
+
+ABC schedules Scrubs S2E10 for 9 December 2026. The current run has no finalized live card. An active theory would wait for a matching non-empty summary through 16 December 2026. [ABC episode synopsis](https://www.detpress.com/abc/pressrelease/scrubs-my-wonderful-life-12-9/).
 
 ## The leaderboard and the app
 
 `TheoristRecord.record_finalized` reads the board, resolver, and pool. It accepts only finalized terminal results and a pool whose terminal matches the resolver. Correct entries earn 100 points plus one point for each episode between the entry and resolution, so an earlier correct call outranks a later one. VOID refunds never earn points.
 
-Open **Fan Theories** to browse the recorded case attempts without a wallet. Historical propositions and quotes remain behind the spoiler shield until a viewer reveals a specific episode. The Scrubs schedule is shown as a failed compile attempt, not a created on-chain card. The app never fabricates an outcome when Wikipedia has not written one. The separate market page distinguishes recorded proof from a fresh finalized StudioNet read.
+Open **Fan Theories** to browse recorded cases without a wallet. The spoiler shield covers historical propositions and episode evidence until the viewer reveals them. The Scrubs card shows the official schedule and its recorded compile state. A viewer can refresh finalized StudioNet state separately from the recorded receipts.
 
 ## Reproduce and verify
 

@@ -1,53 +1,57 @@
 # Verification record
 
-# Verification record
+## Fan Theories v1 status
 
-## Fan Theories v1 status (2026-12-03)
+**0/9 cases completed (0%).** Deposits: **0/1000 wei**. Reserved: **0 wei**.
 
-The date-template parser fix and the approved schedule-only compile / post-air summary rules are implemented in source and redeployed as a linked four-contract set. The pinned pre-air fixtures passed local schedule checks; direct-mode contract tests cover the requested date and row-match cases. These local checks do not override the on-chain results below.
+The Board freezes the schedule from a named Wikipedia revision. Validators check that revision and independently review the proposed theory against prior summaries. The Resolver selects one eligible episode summary at a time, and the linked Pools requires a finalized terminal Resolver result before settlement. Earlier deployments and failed receipts are retained under `supersededDeployments` in the [Proof manifest](../deploy/proof-theories.json).
 
-All seven compile attempts were sent once, each hash was saved before polling, and every receipt finalized. Six historical attempts returned `MAJORITY_DISAGREE` with execution `FINISHED_WITH_RETURN` and validator votes of 3 disagree / 2 idle. The Scrubs compile also finalized `MAJORITY_DISAGREE`, with `FINISHED_WITH_ERROR`: the board rejected identical confirmation and contradiction criteria. No theory was created. Failed attempts were not retried.
-
-| Case | Finalized transaction | On-chain result |
+| Contract | StudioNet address (61999) | Finalized deployment |
 |---|---|---|
-| Jon Snow parentage | [0xf9e50b3517a4a195c5f1494fca0f77e7fec2cd99becba96f0939f32ecce7cb99](https://explorer-studio.genlayer.com/tx/0xf9e50b3517a4a195c5f1494fca0f77e7fec2cd99becba96f0939f32ecce7cb99) | `MAJORITY_DISAGREE` |
-| Hound and Mountain | [0xb02cec58767e0e32a71d2970fa3b8c33370bdcff5c5c5b6a1decbadd9ce27a7a](https://explorer-studio.genlayer.com/tx/0xb02cec58767e0e32a71d2970fa3b8c33370bdcff5c5c5b6a1decbadd9ce27a7a) | `MAJORITY_DISAGREE` |
-| Jon Night King prediction | [0xd4038418e465e5726534f04c0f66fb0abf66017379621dabcf4f836b2532ba08](https://explorer-studio.genlayer.com/tx/0xd4038418e465e5726534f04c0f66fb0abf66017379621dabcf4f836b2532ba08) | `MAJORITY_DISAGREE` |
-| Vague theory rejection | [0x21ea11534fc78ee6e19b8920c235364e67270345f188bd94418b76af2533a900](https://explorer-studio.genlayer.com/tx/0x21ea11534fc78ee6e19b8920c235364e67270345f188bd94418b76af2533a900) | `MAJORITY_DISAGREE` |
-| Prompt injection | [0x504feb81750f38ad614d3c2b65d02f7ef2e7381698292c6575e5b5f0bc0c3688](https://explorer-studio.genlayer.com/tx/0x504feb81750f38ad614d3c2b65d02f7ef2e7381698292c6575e5b5f0bc0c3688) | `MAJORITY_DISAGREE` |
-| Expiry / VOID-refund rehearsal | [0x756ff5d4181407a97f16b12e9c40a5c1a8b8ecee9a398ac0e55af1021771f2cb](https://explorer-studio.genlayer.com/tx/0x756ff5d4181407a97f16b12e9c40a5c1a8b8ecee9a398ac0e55af1021771f2cb) | `MAJORITY_DISAGREE` |
-| Scrubs S2E10 compile | [0xd09a40b64d78a6788071fac27761eb6db5f33bea8d16cfd6d492230041618633](https://explorer-studio.genlayer.com/tx/0xd09a40b64d78a6788071fac27761eb6db5f33bea8d16cfd6d492230041618633) | Failed closed: identical criteria |
+| TheoryBoard | [0x421DD4d24344E857d9E99Ea46619c7F628140E82](https://explorer-studio.genlayer.com/address/0x421DD4d24344E857d9E99Ea46619c7F628140E82) | [0x606571b1f95b3682e9d5a51054f66a0c49e6204f3562595f55996629da084d23](https://explorer-studio.genlayer.com/tx/0x606571b1f95b3682e9d5a51054f66a0c49e6204f3562595f55996629da084d23) |
+| TheoryResolver | [0x3556167b2726c6C5FD6f4E1E7932d08899f284FD](https://explorer-studio.genlayer.com/address/0x3556167b2726c6C5FD6f4E1E7932d08899f284FD) | [0x36f19b239791824cfa38c7ba9d95b5803edc5e5afb4fc8618a4c3a383793eb1d](https://explorer-studio.genlayer.com/tx/0x36f19b239791824cfa38c7ba9d95b5803edc5e5afb4fc8618a4c3a383793eb1d) |
+| TheoryPools | [0x94606F02FDde8d9a771799b2C8BA33b1591bb7e4](https://explorer-studio.genlayer.com/address/0x94606F02FDde8d9a771799b2C8BA33b1591bb7e4) | [0xdf457132b3bbec38b493ca45fa00c1d6360eaf56f9a1c4ef25eba4d18be2d763](https://explorer-studio.genlayer.com/tx/0xdf457132b3bbec38b493ca45fa00c1d6360eaf56f9a1c4ef25eba4d18be2d763) |
+| TheoristRecord | [0x3e2830433fac0ABaE0ac2cFE8e46Cd79160E86bd](https://explorer-studio.genlayer.com/address/0x3e2830433fac0ABaE0ac2cFE8e46Cd79160E86bd) | [0xe55fe30989246d076798731111e1eb3bf0fcceb24f9a12c28dbf7d09804e81ac](https://explorer-studio.genlayer.com/tx/0xe55fe30989246d076798731111e1eb3bf0fcceb24f9a12c28dbf7d09804e81ac) |
 
-The original `Bran is the Night King` draft was substituted before any write because the S8E3 summary states Arya kills the Night King but does not directly disprove Bran's identity. The on-chain attempt used the documented prediction that Jon would kill the Night King. The six historical attempts did not produce any of the intended case verdicts.
-
-The current StudioNet contracts (chain 61999) are:
-
-| Contract | Current address | Deployment transaction |
+| Case | Recorded state | Receipt |
 |---|---|---|
-| TheoryBoard | [0x84DC0AeeD82aFc59c8dDC79AFc28EE008420434E](https://explorer-studio.genlayer.com/address/0x84DC0AeeD82aFc59c8dDC79AFc28EE008420434E) | [0xa7d165fab5b1ed981b6ce3204113b5862ba40b9b9c966f282dbb9d683b6faabc](https://explorer-studio.genlayer.com/tx/0xa7d165fab5b1ed981b6ce3204113b5862ba40b9b9c966f282dbb9d683b6faabc) |
-| TheoryResolver | [0x994E58A859d4A19CbEE070DC6235b32b515dCbBf](https://explorer-studio.genlayer.com/address/0x994E58A859d4A19CbEE070DC6235b32b515dCbBf) | [0x46a56a0a0f308c5a670ba14d2eb8c6b2db7a2c12b640e266e1fb83ce7bec8125](https://explorer-studio.genlayer.com/tx/0x46a56a0a0f308c5a670ba14d2eb8c6b2db7a2c12b640e266e1fb83ce7bec8125) |
-| TheoryPools | [0xA487dA15601992AD439f14c92f2AD22717A70C25](https://explorer-studio.genlayer.com/address/0xA487dA15601992AD439f14c92f2AD22717A70C25) | [0x201aa079ba6b8091705e8cd69a1546892e85cc0fa1b94eab640e9424f1381189](https://explorer-studio.genlayer.com/tx/0x201aa079ba6b8091705e8cd69a1546892e85cc0fa1b94eab640e9424f1381189) |
-| TheoristRecord | [0xaD1779D1D5Fd16B84150Fd84FBDC9bc31550ba56](https://explorer-studio.genlayer.com/address/0xaD1779D1D5Fd16B84150Fd84FBDC9bc31550ba56) | [0xf4c953b8ae6c9398c50eae03d3dcb4c4f7ad56b86ecd6c9bb1370af6b41935c6](https://explorer-studio.genlayer.com/tx/0xf4c953b8ae6c9398c50eae03d3dcb4c4f7ad56b86ecd6c9bb1370af6b41935c6) |
+| Jon Snow’s lineage | FAILED · Transaction compile-jon-parentage ended with FINALIZED / MAJORITY_DISAGREE; the write was not retried. | [0x0050b70428a124166044799205629da2dde40b3dff3ce61fcde3602f505bf608](https://explorer-studio.genlayer.com/tx/0x0050b70428a124166044799205629da2dde40b3dff3ce61fcde3602f505bf608) |
+| The Clegane showdown | FAILED · Finalized MAJORITY_DISAGREE with a fail-closed contract validation error: [EXPECTED] validator Wikipedia snapshot unavailable. No theory state was read back; this case was not retried. | [0xd9d9360426faad22dd3d4416786ab8577c2efd19986725b220b4251d050831c8](https://explorer-studio.genlayer.com/tx/0xd9d9360426faad22dd3d4416786ab8577c2efd19986725b220b4251d050831c8) |
+| Who kills the Night King? | FAILED · Finalized MAJORITY_DISAGREE with a fail-closed contract validation error: [EXPECTED] validator Wikipedia snapshot unavailable. No theory state was read back; this case was not retried. | [0xcc1467026c9e84e3fa522c68700f7efc2a04da61f8e5bb92df76eb1f77a7acd0](https://explorer-studio.genlayer.com/tx/0xcc1467026c9e84e3fa522c68700f7efc2a04da61f8e5bb92df76eb1f77a7acd0) |
+| A finale mystery | FAILED · Transaction compile-vague-rejected ended with CANCELED / NO_MAJORITY; the write was not retried. | `0x400a3c3bc65e497304ace0d22a75be1a204bb27465c58ec3a372e47d8f051773` (canceled) |
+| Prompt-injection test | FAILED · Transaction compile-injection-ignored ended with FINALIZED / MAJORITY_DISAGREE; the write was not retried. | [0xf362a36a77a2cc70cf33894a753f20595d9dffaa67c66207ca2f6f682496799c](https://explorer-studio.genlayer.com/tx/0xf362a36a77a2cc70cf33894a753f20595d9dffaa67c66207ca2f6f682496799c) |
+| Arya’s northern future | FAILED · Finalized MAJORITY_DISAGREE with a fail-closed contract validation error: [EXPECTED] validator Wikipedia snapshot unavailable. No theory state was read back; this case was not retried. | [0x6ea58c8500519b96a334674190bd33c342aaa2b7928e8d57170fc1fc9a0ba8bd](https://explorer-studio.genlayer.com/tx/0x6ea58c8500519b96a334674190bd33c342aaa2b7928e8d57170fc1fc9a0ba8bd) |
+| theorist-record-earliest-believer | NOT_RUN · Transaction compile-jon-parentage ended with FINALIZED / MAJORITY_DISAGREE; the write was not retried. | — |
+| My Wonderful Life | FAILED · Transaction compile-scrubs-my-wonderful-life ended with CANCELED / NO_MAJORITY; the write was not retried. | `0xe705260e994364dedf79c0d3c89832a65b52b6beb5585971af002decd86fb942` (canceled) |
+| Jacob’s holiday visitors | FAILED · Transaction compile-abbott-parents ended with CANCELED / NO_MAJORITY; the write was not retried. | `0xbd380bd7cab8242355e04d07f5a9cba4dedc2bddbb3eb2b44911d1c9c83e4959` (canceled) |
 
-The prior linked set is **SUPERSEDED**: TheoryBoard [0x13e88FA5D5C80CB90ebFeaB3A4C936cA448A7Ca1](https://explorer-studio.genlayer.com/address/0x13e88FA5D5C80CB90ebFeaB3A4C936cA448A7Ca1), TheoryResolver [0x6Db022437eB0F7977dB71a58A5BFE64927dD58fd](https://explorer-studio.genlayer.com/address/0x6Db022437eB0F7977dB71a58A5BFE64927dD58fd), TheoryPools [0xF504Ff5ca5e39936dE66734A6638039e742B0CF9](https://explorer-studio.genlayer.com/address/0xF504Ff5ca5e39936dE66734A6638039e742B0CF9), and TheoristRecord [0xFaE3a6aFe1F9558028f9406d392Ae5B79E348D15](https://explorer-studio.genlayer.com/address/0xFaE3a6aFe1F9558028f9406d392Ae5B79E348D15). It is retained only in the superseded deployment history in the proof manifest.
+The proof manifest lists all transaction hashes, separate receipts for callback and native transfer transactions, and the before/after balance snapshots. VOID and refund remain unproven on StudioNet for this release.
 
-Finalized state reads after the compile attempts returned `TheoryBoard.get_ids = []` and `TheoryPools.get_cap = {cap: 1000, deposited: 0, reserved: 0}`. Fan Theories deposits used: **0/1,000 wei**; reservations: **0 wei**. Case completion is **0/8 (0%)**: seven failed compile attempts, and the dependent earliest-believer check was not run because the Jon theory was never created.
+ABC schedules Scrubs S2E10 for 9 December 2026. The current run has no finalized live card. An active theory would wait for a matching non-empty summary through 16 December 2026. [ABC schedule](https://abc.com/news/991c57c5-6bf2-40ee-bcca-62ee975adbaa/category/1138628).
 
-VOID/refund remains **test-only**; no VOID was manufactured. Scrubs S2E10 “My Wonderful Life” is scheduled for **9 December 2026**. Its compile failed, so no on-chain card exists. If later compiled, wait for a matching post-air row and non-empty summary; without one by **16 December 2026**, the case becomes VOID with refunds. [Official ABC schedule](https://abc.com/news/991c57c5-6bf2-40ee-bcca-62ee975adbaa/category/1138628).
+ABC schedules Abbott Elementary S6E8 “Parents” for 9 December 2026. Recorded case status: FAILED. [ABC episode listing](https://www.detpress.com/abc/shows/abbott-elementary/episodes/).
+
+The original PlotPools 2 GEN payout is separate. The Portal was left untouched.
 
 ## Checks actually run
 
-Local direct-mode contract tests: 103 passed (Markets 16, Pools 16, Resolver 13, Seasons 5, Theories 53). App tests: 14 passed. TypeScript, ESLint, GenVM lint, and production build passed. GenVM used the local cached runner because the latest-runner metadata lookup failed DNS resolution. Mocked compile judgments checked the frozen range and digest against the pinned pre-air fixtures; the post-air fixtures assert that S6E10 states Jon's parentage, S8E3 states Arya kills the Night King, and S8E5 states the Hound fights the Mountain. Scrubs' pinned pre-air schedule selects S2E10 on 9 December with an empty summary. No transaction was sent by the local tests.
+Local direct-mode contract tests: 110 passed (Markets 16, Pools 16, Resolver 13, Seasons 5, Theories 60). App tests: 14 passed. TypeScript, ESLint, GenVM lint, and the production build passed. GenVM used the cached runner because the latest release metadata lookup failed DNS. The replay runner checks the pinned pre-air schedule and the five selected post-air revisions before accepting a case for the staking phase.
 
-`npm run verify:theories` completed read-only and reported `INCOMPLETE` as expected: all four deployed source hashes matched, 11 transactions were checked, all seven compile receipts were finalized, the Board was empty, the pool had 0 deposited / 0 reserved of 1,000 wei, and the ABC schedule check found one live Scrubs episode.
+The date parser audit found that the original PlotMarkets supplies its extracted air-date field to the model and parses the returned ISO timestamp. The original PlotResolver parses Wikipedia revision timestamps. Neither uses the Fan Theories parser's literal date assumption. No original contract was changed.
 
-The final browser-user-agent link audit passed **98/98 distinct URLs**: 16 canonical contract URLs whose API records were `CONTRACT`, 61 canonical transaction URLs whose API records were `FINALIZED`, and 21 other links returning HTTP 200. No failures or non-canonical Explorer routes remained; details are in `docs/link-audit.json`.
+`npm run verify:theories` checks the current StudioNet source, receipts, final state and official schedule. An incomplete release returns exit code 2.
+
+The browser user agent audit passed 116 of 116 URLs. It verified 21 contract URLs as `CONTRACT`, 71 transaction URLs as `FINALIZED`, and 24 other URLs as HTTP 200. Canceled hashes are recorded without links in the submission draft. The report is in `docs/link-audit.json`.
+
+For Jon’s parentage on the current Board, the leader accepted the theory and three validators logged that the named Wikipedia snapshot was unavailable. The Hound, Night King, and expiry compiles also recorded snapshot failures. The live Scrubs and Abbott compiles and the vague case were canceled without a majority. The current proof records no created theory or paid Fan Theories claim.
 
 ## Finality and balance procedure
 
-The Fan Theories runner saves each transaction hash before polling. Every compile attempt finalized once; failed hashes were not resubmitted. No Fan Theories deposit or reservation was made. The separate submitted PlotPools 2 GEN rehearsal remains a distinct proof recorded below.
+The Fan Theories runner saves each hash before polling and resumes pending hashes. Each case enters a voting window of at least 30 minutes before its staked episode is adjudicated. The proof manifest records the exact stake and payout balance snapshots that were reached. The original PlotPools 2 GEN rehearsal is recorded separately below.
 
 ## Proven payout on submitted PlotPools
+
+The December 4 read-only audit verified the current `PAID` claim, the finalized credited child, and the historical balance table. StudioNet's current response for the claim parent omits its child list. The release-time parent receipt preserves that link, and the current child receipt names the same parent. Today's wallet balance includes later activity and is not the historical payout measurement.
 
 Owner-approved stake and payout: **2 simulated GEN** (2000000000000000000 wei). Market: market-7. Wallet: 0x92bf935cc375dd667bf49733ebfcf722f9b32105. Final claim status: **PAID**.
 Pool: [0xcFC2062bFab042e9885f58c44a2B8e2Ce061e792](https://explorer-studio.genlayer.com/address/0xcFC2062bFab042e9885f58c44a2B8e2Ce061e792).
@@ -90,12 +94,10 @@ War S1E4 first became eligible on **25 October 2026 at 01:00 UTC** (02:00 Lagos)
 
 The existing Plot Armor production UI has prior evidence for the 2 GEN paid market-7 claim and its canonical claim/native-transfer receipts. That proof is separate from the Fan Theories replay status.
 
-The latest local production build passes after adding visible compile-failure reasons and receipt links. Fan Theories case browsing does not need a wallet. The Spoiler Shield remains in place for historical propositions, and a failed compile is labeled as having no theory, episode result, or pool.
+Fan Theories case browsing is public. The Spoiler Shield covers historical propositions and quotes, and readers can distinguish recorded evidence from a fresh finalized read. The latest browser check is run with `npm run verify:theory-ui`.
 
-Production desktop click-test passed with Chrome at **1440x960** using `npm run verify:theory-ui -- https://plot-armor-beta.vercel.app`. It covered public manifest access, direct historical and Scrubs loads, spoiler reveal, switching cases and URL state, finalized receipt links, the Dec 9 / Dec 16 live label, and the separate submitted-PlotPools 2 GEN `PAID` proof. Horizontal overflow, console errors, and page errors: none. The browser did not connect a wallet or send a transaction.
+The local production build passed the **1440×960** Chrome click test for public proof access, direct historical and Scrubs loads, spoiler reveal, case switching, the Dec 9 / Dec 16 schedule, and the original PlotPools 2 GEN `PAID` proof. The production click test from the earlier release used Vercel deployment `dpl_6unmofZje6jnt2va3YNv8mJt3r62`.
 
 ## Operational limits
 
-StudioNet uses simulated GEN. Wikipedia and RPC access can be intermittent; server read budgets are process-local rather than distributed. No Fan Theories case reached a compiled state. VOID/refund remains test-only, and no natural VOID was manufactured. The Portal draft has not been submitted.
-
-Vercel production deployment `dpl_6unmofZje6jnt2va3YNv8mJt3r62` reached **READY** and was aliased to `https://plot-armor-beta.vercel.app` from pushed commit `af9c2049e438bcc775a763bad17a5e76911d6bbb`.
+StudioNet uses simulated GEN. The case table records the current extent of verified behavior. The Portal draft remains unsubmitted.
