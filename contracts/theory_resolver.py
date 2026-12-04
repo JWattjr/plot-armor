@@ -211,6 +211,9 @@ class TheoryResolver(gl.Contract):
     def resolve_episode(self, theory_id: str) -> None:
         theory = json.loads(gl.get_contract_at(self.board).view().get_theory(theory_id))
         require(theory.get('status') == 'ACTIVE' and theory.get('accepted'), 'finalized active theory required')
+        historical = bool(theory['spec']['historical_replay'])
+        if historical:
+            require(str(gl.message.sender_address).lower() == theory['creator'], 'owner-only historical resolution')
         record = json.loads(self.records.get(theory_id, '{}'))
         if not record:
             record = {'id': theory_id, 'spec_hash': theory['spec_hash'], 'status': 'ACTIVE', 'index': 0,
@@ -224,7 +227,6 @@ class TheoryResolver(gl.Contract):
             result = {'verdict': 'VOID', 'reason': 'Expiry season passed without confirmation or contradiction.'}
         else:
             episode = episodes[index]
-            historical = bool(theory['spec']['historical_replay'])
             if not historical:
                 require(stamp >= episode['air_utc'], 'wait until the frozen air date')
             episode_record = record.get('episode_pending', {}) if record.get('status') == 'WAITING' else {}
@@ -282,9 +284,8 @@ class TheoryResolver(gl.Contract):
         if record.get('status') != 'PENDING_FINALITY' or record.get('attempt') != attempt:
             return
         if now() > record['finality_deadline']:
-            record['status'] = 'VOID'
-            record['terminal'] = 'VOID'
-            record['result'] = {'verdict': 'VOID', 'reason': 'Episode result callback missed its 30-minute finality deadline.'}
+            record['status'] = 'WAITING' if record.get('episode_pending') else 'ACTIVE'
+            record['result'] = {'reason': 'Episode callback missed its finality deadline; this episode remains open.'}
         elif record['terminal'] == 'WAITING':
             record['status'] = 'WAITING'
         else:

@@ -100,6 +100,7 @@ class TheoryPools(gl.Contract):
         require(type(side) is int and side in (0, 1), 'choose BELIEVE (0) or DOUBT (1)')
         require(type(amount) is int and amount > 0 and amount <= MAX_DEPOSITS, 'stake must fit the authorized 1,000-wei cap')
         result = json.loads(gl.get_contract_at(self.resolver).view().get_resolution(theory_id))
+        require(result.get('status', 'ACTIVE') == 'ACTIVE', 'the episode is not open for entries')
         index = int(result.get('index', 0))
         episodes = theory['spec']['episodes']
         require(index < len(episodes), 'theory has expired')
@@ -150,9 +151,13 @@ class TheoryPools(gl.Contract):
         record = json.loads(self.records.get(data.get('theory', ''), '{}'))
         valid = bool(data and record and data['wallet'] == wallet and data['reserved'] and not data['used']
                      and amount == data['amount'] and now() < data['expires'] and record['status'] == 'OPEN')
+        if valid:
+            resolution = json.loads(gl.get_contract_at(self.resolver).view().get_resolution(data['theory']))
+            valid = (resolution.get('status', 'ACTIVE') == 'ACTIVE'
+                     and int(resolution.get('index', 0)) == data['episode_index'])
         if not valid:
             self.credits[wallet] = u256(int(self.credits.get(wallet, u256(0))) + amount)
-            if data.get('reserved'):
+            if data.get('reserved') and data['wallet'] == wallet:
                 self.reserved_total = u256(int(self.reserved_total) - data['amount'])
                 data['reserved'] = False
                 self.tickets[ticket] = json.dumps(data)
@@ -183,20 +188,14 @@ class TheoryPools(gl.Contract):
         require(record and record['status'] == 'OPEN', 'open theory pool required')
         theory = json.loads(gl.get_contract_at(self.board).view().get_theory(theory_id))
         result = json.loads(gl.get_contract_at(self.resolver).view().get_resolution(theory_id))
-        if result.get('status') in ('CONFIRMED', 'DEBUNKED', 'VOID'):
-            require(theory.get('status') == 'ACTIVE', 'theory must remain finalized and active')
-            record['terminal'] = result['status']
-            record['winner'] = 0 if result['status'] == 'CONFIRMED' else 1 if result['status'] == 'DEBUNKED' else None
-            record['resolution_index'] = max(0, len(result.get('timeline', [])) - 1)
-        else:
-            episodes = theory.get('spec', {}).get('episodes', [])
-            expiry = episodes[-1]['air_utc'] + 7 * 86400 if episodes else now()
-            require(now() >= expiry, 'result is still pending before the expiry deadline')
-            record['terminal'] = 'VOID'
-            record['winner'] = None
-            record['resolution_index'] = len(episodes)
+        require(result.get('status') in ('CONFIRMED', 'DEBUNKED', 'VOID'), 'finalized terminal episode result required')
+        require(theory.get('status') == 'ACTIVE' and record['spec_hash'] == result.get('spec_hash'),
+                'finalized result must match the frozen theory')
+        record['terminal'] = result['status']
+        record['winner'] = 0 if result['status'] == 'CONFIRMED' else 1 if result['status'] == 'DEBUNKED' else None
+        record['resolution_index'] = max(0, len(result.get('timeline', [])) - 1)
         latest_close = max([int(value) for value in record.get('entry_deadlines', {}).values()] or [0])
-        require(now() >= latest_close or now() >= theory['spec']['episodes'][-1]['air_utc'] + 7 * 86400, 'latest episode entries remain open')
+        require(now() >= latest_close, 'latest episode entries remain open')
         record['payouts'] = allocation({'status': record['terminal'], 'winner': record['winner'], 'sides': record['sides'], 'total': record['total'], 'entries': record['entries']})
         record['status'] = 'PENDING_FINALITY'
         record['requested_at'] = now()
@@ -210,10 +209,10 @@ class TheoryPools(gl.Contract):
         record = json.loads(self.records.get(theory_id, '{}'))
         if record.get('status') == 'PENDING_FINALITY':
             if now() > record['finality_deadline']:
-                record['status'] = 'VOID'
+                record['status'] = 'OPEN'
+                record['terminal'] = None
                 record['winner'] = None
-                record['terminal'] = 'VOID'
-                record['payouts'] = allocation({'status': 'VOID', 'winner': None, 'sides': record['sides'], 'total': record['total'], 'entries': record['entries']})
+                record['payouts'] = {}
             else:
                 record['status'] = 'SETTLED'
             self.records[theory_id] = json.dumps(record)

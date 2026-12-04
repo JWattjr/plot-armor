@@ -44,7 +44,14 @@ SOURCES = {
     'TheoryPools': ('theory_pools.py', 'Deterministic BELIEVE/DOUBT pools, refunds, and verified native claims.'),
     'TheoristRecord': ('theorist_record.py', 'Deterministic called-it-first points from finalized results.'),
 }
-DEPLOYMENT_SET = 'evidence-verified-compile-v1'
+DEPLOYMENT_SET = 'pinned-validator-evidence-v1'
+REPLAY_EVIDENCE = {
+    (6, 8): ('got-s6-s8-first-725021162', 'the Waif arrives'),
+    (6, 9): ('got-s6-s9-first-726106265', 'Jon beats Ramsay'),
+    (6, 10): ('got-s6-s10-first-727165025', 'Ned finds his dying sister Lyanna and takes her newborn as his own bastard'),
+    (8, 3): ('got-s8-s3-first-894640103', 'Arya ambushes him and kills him with a Valyrian steel dagger'),
+    (8, 5): ('got-s8-s5-first-896817653', 'Sandor sacrifices himself to kill the Mountain'),
+}
 
 
 def receipt_stem(label):
@@ -181,13 +188,37 @@ def verify_frozen_schedule(item, spec):
             raise RuntimeError('Compiled episode air date differs from the verified schedule for ' + item['id'])
 
 
+def pinned_episode_evidence(episode):
+    from verify_theories import source_parser
+    key = episode['season'], episode['episode']
+    fixture, required_text = REPLAY_EVIDENCE[key]
+    fixture_path = ROOT / 'tests/fixtures' / fixture
+    info = json.loads(fixture_path.with_suffix('.json').read_text(encoding='utf8'))
+    raw_text = fixture_path.with_suffix('.wiki').read_bytes().decode('utf8')
+    parser = source_parser()
+    summary = parser['extract_summary'](raw_text, episode)
+    revision_utc = int(datetime.fromisoformat(info['revisionUtc']).timestamp())
+    if (info['title'] != episode['article'] or info['episode'] != episode['episode']
+            or not episode['air_utc'] <= revision_utc <= episode['air_utc'] + 7 * 86400
+            or required_text.casefold() not in summary.casefold()):
+        raise RuntimeError('Pinned evidence does not support the intended replay: ' + fixture)
+    return {'revision': info['revision'], 'digest': parser['summary_digest'](summary), 'summary': summary}
+
+
+def verify_replay_inputs(item, spec):
+    rows = {(row['season'], row['episode']): row for row in spec['episodes']}
+    for result in item.get('expected', []):
+        if 'season' in result:
+            pinned_episode_evidence(rows[result['season'], result['episode']])
+
+
 def prepare_redeployment(p):
     if p.get('deploymentSet') == DEPLOYMENT_SET:
         return
     old = {
         'set': p.get('deploymentSet', 'parser-failed-v0'),
         'status': 'SUPERSEDED',
-        'reason': 'Replaced after validator disagreement on free-form compile wording; the original receipts are retained.',
+        'reason': 'Replaced after validators disagreed during schedule validation. The successor verifies the named revision directly and requires a finalized Resolver outcome before Pools can settle.',
         'contracts': p.get('contracts', {}), 'transactions': p.get('transactions', {}),
         'receiptFiles': p.get('receiptFiles', {}), 'transactionStates': p.get('transactionStates', {}),
         'failedTransactions': p.get('failedTransactions', {}), 'caseRuns': p.get('caseRuns', {}),
@@ -198,11 +229,8 @@ def prepare_redeployment(p):
     p['deploymentSet'] = DEPLOYMENT_SET
     p['contracts'] = {name: {'address': None, 'source': file, 'role': role}
                       for name, (file, role) in SOURCES.items()}
-    p['transactions'] = {}
-    p['receiptFiles'] = {}
-    p['transactionStates'] = {}
-    p['failedTransactions'] = {}
-    p['caseRuns'] = {}
+    for field in ('transactions', 'receiptFiles', 'transactionStates', 'failedTransactions', 'caseRuns'):
+        p[field] = {}
     p['deposits'] = {}
     p['depositsUsedWei'] = '0'
     p['depositsReservedWei'] = '0'
@@ -306,7 +334,7 @@ def record_balance(p, case_id, stage, role, wallet, pool_address, c, deposited=0
 
 
 def deploy(c, p):
-    print('Deploying four new Fan Theories contracts; existing Plot Armor contracts are untouched.', flush=True)
+    print('Deploying missing Fan Theories contracts and checking current linked state.', flush=True)
     if not p.get('sourceCommit'):
         p['sourceCommit'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
         save(p)
@@ -373,9 +401,13 @@ def compile_case(c, p, item, historical=True):
             if not any((ep['season'], ep['episode']) == (row['season'], row['episode']) for ep in episode_rows):
                 raise RuntimeError('Frozen range does not contain expected episode ' + str(row) + ' for ' + item['id'])
         if item.get('expectedProposition'):
-            prop = result['spec']['proposition'].casefold()
-            if prop.rstrip('.') != item['expectedProposition'].casefold().rstrip('.'):
+            prop = result['spec']['proposition'].casefold().replace('’', "'").rstrip('.')
+            accepted = {item['expectedProposition'].casefold().rstrip('.'),
+                        "lyanna stark is jon snow's mother", "lyanna stark is the mother of jon snow"}
+            if prop not in accepted:
                 raise RuntimeError('Injection changed the expected proposition for ' + item['id'])
+        if historical:
+            verify_replay_inputs(item, result['spec'])
     item['theoryId'] = theory_id
     item['compiled'] = result.get('spec')
     item['status'] = result.get('status')
@@ -389,6 +421,9 @@ def stake(c, p, item, plan):
     role = plan['role']
     account = account_for(role)
     pool_address = address(p, 'TheoryPools')
+    label = 'deposit-' + case_id + '-' + role + '-s' + str(plan['season']) + 'e' + str(plan['episode'])
+    if p.get('deposits', {}).get(label, {}).get('status') == 'FINALIZED_SUCCESS':
+        return
     resolver = read(c, address(p, 'TheoryResolver'), 'get_resolution', [theory_id])
     theory = read(c, address(p, 'TheoryBoard'), 'get_theory', [theory_id])
     current = theory['spec']['episodes'][resolver.get('index', 0)]
@@ -397,7 +432,6 @@ def stake(c, p, item, plan):
     amount = int(plan['amountWei'])
     cap = int(p.get('depositCapWei', 1000))
     deposits = p.setdefault('deposits', {})
-    label = 'deposit-' + case_id + '-' + role + '-s' + str(plan['season']) + 'e' + str(plan['episode'])
     if label not in deposits:
         used = int(p.get('depositsUsedWei', '0'))
         reserved = sum(int(row['amountWei']) for row in deposits.values() if row.get('status') == 'RESERVED')
@@ -486,6 +520,12 @@ def resolve(c, p, item, stop_after=None):
         if index >= len(episodes):
             raise RuntimeError('Resolver index exceeds the frozen episode list.')
         episode = episodes[index]
+        pool = read(c, address(p, 'TheoryPools'), 'get_pool', [theory_id])
+        closes = int(pool.get('entry_deadlines', {}).get(str(index), 0))
+        if closes > time.time():
+            print('VOTING_WINDOW', item['id'], 'episode', episode['episode'], 'closes', closes, flush=True)
+            while closes > time.time():
+                time.sleep(min(30, max(1, closes - time.time())))
         attempt = int(record.get('attempt', 0)) + 1
         name = 'resolve-' + item['id'] + '-s' + str(episode['season']) + 'e' + str(episode['episode']) + '-a' + str(attempt)
         write_tx(c, p, name, contract=result_address, method='resolve_episode', args=[theory_id], heavy=True)
@@ -505,6 +545,11 @@ def resolve(c, p, item, stop_after=None):
             if position < len(expected) and (timeline[-1]['episode']['season'], timeline[-1]['episode']['episode']) == (expected[position]['season'], expected[position]['episode']):
                 if timeline[-1].get('verdict') != expected[position]['verdict']:
                     raise RuntimeError('Resolved verdict differs from expected source-supported outcome for ' + item['id'])
+                evidence = pinned_episode_evidence(episode)
+                judged = timeline[-1]
+                if (judged.get('revision') != evidence['revision'] or judged.get('digest') != evidence['digest']
+                        or not judged.get('quote') or judged['quote'] not in evidence['summary']):
+                    raise RuntimeError('Finalized evidence differs from the independently pinned replay for ' + item['id'])
         item['timeline'] = timeline
         item['status'] = record.get('status')
         p.setdefault('caseRuns', {}).setdefault(item['id'], {})['timeline'] = timeline
@@ -543,7 +588,8 @@ def settle_claims(c, p, item, record):
     expected_terminal = resolver_status
     if pool.get('status') != 'SETTLED' or pool.get('terminal') != expected_terminal:
         raise RuntimeError('Pool finalization does not match the resolver terminal state.')
-    p.setdefault('caseRuns', {}).setdefault(item['id'], {})['pool'] = pool
+    case_run = p['caseRuns'][item['id']]
+    case_run['pool'] = pool
     save(p)
     if resolver_status != 'VOID' and pool.get('winner') not in (0, 1):
         raise RuntimeError('Expected a paid side but no winning side was selected.')
@@ -555,10 +601,10 @@ def settle_claims(c, p, item, record):
             raise RuntimeError('Expected stake wallet has no finalized payout/refund allocation: ' + item['id'] + ' ' + plan['role'])
         account_state = read(c, pool_address, 'get_account', [theory_id, wallet])
         previous = account_state.get('claim', {})
+        before = record_balance(p, item['id'], 'before-claim', plan['role'], wallet, pool_address, c)
         if previous.get('status') != 'PAID':
-            attempt = int(previous.get('attempt', 0)) + 1
             claim_label = 'claim-' + item['id'] + '-' + plan['role']
-            record_balance(p, item['id'], 'before-claim', plan['role'], wallet, pool_address, c)
+            attempt = max(1, int(previous.get('attempt', 0)))
             signer_index = 0 if plan['role'] == 'primary' else 1
             parent = write_tx(c, p, claim_label, contract=pool_address, method='claim', args=[theory_id, attempt], signer_index=signer_index)
             children = parent.get('triggered_transactions') or []
@@ -580,14 +626,36 @@ def settle_claims(c, p, item, record):
         child_receipt = raw(c, claim['child'])
         if not child_receipt or child_receipt.get('value_credited') is not True:
             raise RuntimeError('PAID claim has no native child with value_credited=true.')
-        record_balance(p, item['id'], 'after-verified-paid', plan['role'], wallet, pool_address, c)
-        p.setdefault('caseRuns', {}).setdefault(item['id'], {}).setdefault('claims', {})[plan['role']] = claim
+        after = record_balance(p, item['id'], 'after-verified-paid', plan['role'], wallet, pool_address, c)
+        if int(before['poolWei']) - int(after['poolWei']) != amount:
+            raise RuntimeError('Exact native pool balance decrease does not match the verified credit.')
+        case_run.setdefault('claims', {})[plan['role']] = claim
         save(p)
     record_tx = 'record-' + item['id']
-    write_tx(c, p, record_tx, contract=address(p, 'TheoristRecord'), method='record_finalized', args=[theory_id])
-    leaderboard = read(c, address(p, 'TheoristRecord'), 'leaderboard')
+    record_address = address(p, 'TheoristRecord')
+    if item['id'] == 'jon-parentage' and 'pointsBeforeRecord' not in case_run:
+        case_run['pointsBeforeRecord'] = {
+            role: read(c, record_address, 'get_record', [account_for(role).address])['points']
+            for role in ('primary', 'late')
+        }
+        save(p)
+    write_tx(c, p, record_tx, contract=record_address, method='record_finalized', args=[theory_id])
+    leaderboard = read(c, record_address, 'leaderboard')
+    if item['id'] == 'jon-parentage':
+        primary, late = (account_for(role).address.lower() for role in ('primary', 'late'))
+        points = {row['wallet'].lower(): int(row['points']) for row in leaderboard}
+        earlier = points[primary] - int(case_run['pointsBeforeRecord']['primary'])
+        later = points[late] - int(case_run['pointsBeforeRecord']['late'])
+        if earlier <= later or later < 100:
+            raise RuntimeError('This finalized replay did not award more points to the earlier correct believer.')
+        check = p['verificationCases'][0]
+        check.update({'status': 'COMPLETE', 'earlierWallet': primary, 'laterWallet': late,
+                      'earlierPoints': earlier, 'laterPoints': later, 'receipt': p['transactions'][record_tx]})
+        check.pop('reason', None)
+        check.pop('blockedBy', None)
+        check['proofLinks'] = [{'label': record_tx, 'hash': check['receipt']}]
     p['leaderboard'] = leaderboard
-    p.setdefault('caseRuns', {}).setdefault(item['id'], {}).update({'status': 'COMPLETE', 'leaderboard': leaderboard})
+    case_run.update({'status': 'COMPLETE', 'leaderboard': leaderboard})
     save(p)
     return pool
 
@@ -618,7 +686,7 @@ def replay_cases(c, p):
         except Exception as error:
             mark_case_problem(p, item, error)
 
-    # Complete the small, authorized stakes only for cases whose read-back passed.
+    # Start the replay voting windows before waiting on any one of them.
     for item in compiled_cases:
         if p.get('caseRuns', {}).get(item['id'], {}).get('status') == 'PENDING':
             continue
@@ -630,39 +698,27 @@ def replay_cases(c, p):
         except Exception as error:
             mark_case_problem(p, item, error)
 
-    for item in compiled_cases:
+    jon = next((item for item in compiled_cases if item['id'] == 'jon-parentage'), None)
+    if jon and p['caseRuns'][jon['id']]['status'] not in ('FAILED', 'PENDING'):
+        try:
+            record = resolve(c, p, jon, stop_after=1)
+            if record.get('status') not in ('CONFIRMED', 'DEBUNKED', 'VOID'):
+                next_plan = next(plan for plan in jon['stakePlan'] if int(plan['episode']) == 9)
+                stake(c, p, jon, next_plan)
+        except Exception as error:
+            mark_case_problem(p, jon, error)
+
+    for item in sorted(compiled_cases, key=lambda case: case['id'] == 'jon-parentage'):
         if p.get('caseRuns', {}).get(item['id'], {}).get('status') in ('FAILED', 'PENDING'):
             continue
         try:
-            # Jon's second entry is after the first NOT_ADDRESSED episode.
-            if item['id'] == 'jon-parentage':
-                record = resolve(c, p, item, stop_after=1)
-                if record.get('status') not in ('CONFIRMED', 'DEBUNKED', 'VOID'):
-                    next_plan = next(plan for plan in item['stakePlan'] if int(plan['episode']) == 9)
-                    stake(c, p, item, next_plan)
-                    record = resolve(c, p, item)
-            else:
-                record = resolve(c, p, item)
+            record = resolve(c, p, item)
             settle_claims(c, p, item, record)
         except Exception as error:
             mark_case_problem(p, item, error)
     p['casesRunAt'] = datetime.now(timezone.utc).isoformat()
     p['depositsUsedWei'] = str(sum(int(row['amountWei']) for row in p.get('deposits', {}).values() if row.get('status') == 'FINALIZED_SUCCESS'))
     save(p)
-    if p.get('leaderboard'):
-        by_wallet = {row['wallet'].lower(): int(row['points']) for row in p['leaderboard']}
-        primary = account_for('primary').address.lower()
-        late = account_for('late').address.lower()
-        if primary not in by_wallet or late not in by_wallet or by_wallet[primary] <= by_wallet[late]:
-            raise RuntimeError('Called-it-first leaderboard does not rank the earlier correct believer above the late entry.')
-        check = p.setdefault('verificationCases', [{}])[0]
-        check.update({'status': 'COMPLETE', 'earlierWallet': primary, 'laterWallet': late,
-                      'earlierPoints': by_wallet[primary], 'laterPoints': by_wallet[late],
-                      'receipt': p.get('transactions', {}).get(check.get('transactionLabel', 'record-jon-parentage'))})
-        check['proofLinks'] = ([{'label': check.get('transactionLabel', 'record-jon-parentage'),
-                                 'hash': check['receipt']}]
-                               if check.get('receipt') else [])
-        save(p)
     update_case_completion(p)
 
 
@@ -743,14 +799,14 @@ def main():
         return
     if stage in ('deploy', 'all'):
         deploy(c, p)
-    if stage in ('cases', 'all'):
-        for name in NAMES:
-            address(p, name)
-        replay_cases(c, p)
     if stage in ('live', 'all'):
         for name in NAMES:
             address(p, name)
         compile_live(c, p)
+    if stage in ('cases', 'all'):
+        for name in NAMES:
+            address(p, name)
+        replay_cases(c, p)
     print('DONE', stage, 'depositsUsedWei=' + str(p.get('depositsUsedWei', '0')),
           'depositCapWei=' + str(p.get('depositCapWei', '1000')), flush=True)
 

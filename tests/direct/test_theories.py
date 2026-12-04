@@ -415,6 +415,7 @@ def test_compile_validators_check_the_proposal_and_exact_schedule(board_module, 
                 'url': 'https://en.wikipedia.org/w/index.php?oldid=123',
                 'text': raw, 'digest': hashlib.sha256(raw.encode()).hexdigest()}
     monkeypatch.setattr(board_module, 'snapshot', lambda *_: snapshot)
+    monkeypatch.setattr(board_module, 'validation_snapshot', lambda *_: snapshot)
     monkeypatch.setattr(board_module, 'wiki_get', lambda _: SimpleNamespace(
         status=200, body=json.dumps({'query': {'search': [{'title': snapshot['article']}]}}).encode()))
     reviews = []
@@ -540,6 +541,57 @@ def test_resolver_not_addressed_callback_advances_exactly_one_episode(direct_vm,
     assert row['status'] == 'ACTIVE'
     assert row['index'] == 1
     assert len(row['timeline']) == 1
+
+
+def test_historical_resolution_requires_creator(direct_vm, direct_deploy, direct_owner, direct_bob, monkeypatch):
+    direct_vm._chain_id = 61999
+    direct_vm.sender = direct_owner
+    contract = direct_deploy('contracts/theory_resolver.py', A)
+    from genlayer import gl
+    theory = {'status': 'ACTIVE', 'accepted': True, 'creator': str(direct_owner).lower(),
+              'spec': {'historical_replay': True}}
+
+    class Proxy:
+        def view(self): return self
+        def get_theory(self, _): return json.dumps(theory)
+
+    monkeypatch.setattr(gl, 'get_contract_at', lambda _: Proxy())
+    direct_vm.sender = direct_bob
+    with direct_vm.expect_revert('owner-only historical resolution'):
+        contract.resolve_episode('theory-1')
+
+
+def test_pool_cannot_void_without_finalized_resolver_evidence(direct_vm, direct_deploy, direct_owner, monkeypatch):
+    direct_vm._chain_id = 61999
+    direct_vm.sender = direct_owner
+    warp(direct_vm, T)
+    contract = direct_deploy('contracts/theory_pools.py', A, B)
+    from genlayer import gl
+    theory = {'status': 'ACTIVE', 'accepted': True, 'spec_hash': 'frozen', 'spec': {
+        'historical_replay': True, 'episodes': [{'episode': 8, 'air_utc': T - 14 * 86400}]}}
+    deadline = T + 1800
+    resolution = {'status': 'ACTIVE'}
+
+    class Proxy:
+        def view(self): return self
+        def get_theory(self, _): return json.dumps(theory)
+        def get_resolution(self, _): return json.dumps(resolution)
+        def emit(self, **_): return self
+        def finalize_pool(self, key): return self_call(direct_vm, contract.finalize_pool, key)
+
+    monkeypatch.setattr(gl, 'get_contract_at', lambda _: Proxy())
+    ticket = contract.prepare_stake('theory-1', 0, 100)
+    direct_vm.value = 100
+    assert contract.deposit(ticket) == 'STAKED'
+    direct_vm.value = 0
+    warp(direct_vm, deadline)
+    with direct_vm.expect_revert('finalized terminal episode result required'):
+        contract.settle('theory-1')
+    resolution.update({'status': 'VOID', 'spec_hash': 'frozen'})
+    contract.settle('theory-1')
+    pool = json.loads(contract.get_pool('theory-1'))
+    assert pool['status'] == 'SETTLED' and pool['terminal'] == 'VOID'
+    assert list(pool['payouts'].values()) == [100]
 
 
 def test_finalized_leaderboard_rewards_earlier_correct_entry(direct_vm, direct_deploy, direct_owner, monkeypatch):
