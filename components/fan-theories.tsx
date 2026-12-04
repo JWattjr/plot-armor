@@ -66,6 +66,8 @@ export default function FanTheories({proof,manifest:initial,account,connect,act,
  const boardDeployed=Boolean(proof.contracts.TheoryBoard?.address);
  const boardReady=['TheoryBoard','TheoryResolver','TheoryPools','TheoristRecord'].every(name=>Boolean(proof.contracts[name]?.address));
  const nextEpisode=(current?.compiled?.episodes as EpisodeDetails[]|undefined)?.[Number(remote?.resolution?.index??0)];
+ const canResolve=Boolean(isLiveCase&&theoryId&&nextEpisode?.air_utc&&nextEpisode.article&&viewTime!==null&&
+  viewTime>nextEpisode.air_utc&&['ACTIVE','WAITING'].includes(liveStatus));
  const beforeCutoff=Boolean(nextEpisode?.air_utc&&viewTime!==null&&viewTime<nextEpisode.air_utc-3600);
  const canStake=isLiveCase&&theoryId&&liveStatus==='ACTIVE'&&beforeCutoff&&capLeft>0;
 
@@ -91,11 +93,29 @@ export default function FanTheories({proof,manifest:initial,account,connect,act,
   e.preventDefault();setFormMessage('');setError('');
   if(!boardReady){setFormMessage('TheoryBoard is not deployed on StudioNet yet.');return}
   if(!account){connect();setFormMessage('Connect a StudioNet wallet to submit. Browsing stays public.');return}
-  const source=article.trim();
-  const args=[theory.trim(),show.trim(),Number(expiry)];
-  const result=await act(proof,'TheoryBoard',source?'compile_from_article':'compile_theory',
-   source?[...args,source]:args,'Compile fan theory');
-  if(result){setFormMessage('Compilation submitted. Activity will show its finalized state and read-back.');setTheory('');}
+  setLoading('compile');
+  try{
+   const pin=await getJson('/api/theories/revision?'+new URLSearchParams({article:article.trim()}));
+   setFormMessage(`Using ${pin.article}, revision ${pin.revision}.`);
+   const result=await act(proof,'TheoryBoard','compile_from_article',
+    [theory.trim(),show.trim(),Number(expiry),pin.article,pin.revision],'Compile fan theory');
+   if(result){setFormMessage(`Revision ${pin.revision} submitted. Check Activity for finality.`);setTheory('');}
+  }catch(e){setFormMessage(e instanceof Error?e.message:String(e));}
+  finally{setLoading('');}
+ };
+ const resolveEpisode=async()=>{
+  if(!canResolve||!account||!nextEpisode?.air_utc||!nextEpisode.article)return;
+  setError('');setLoading('episode');
+  try{
+   const cutoff=Math.min(Math.floor(Date.now()/1000),nextEpisode.air_utc+7*86400);
+   const pin=await getJson('/api/theories/revision?'+new URLSearchParams({article:nextEpisode.article,cutoff:String(cutoff)}));
+   if(pin.article!==nextEpisode.article||Date.parse(pin.timestamp)/1000<=nextEpisode.air_utc){
+    throw Error('A matching post-air Wikipedia revision is still pending.');
+   }
+   const result=await act(proof,'TheoryResolver','resolve_episode',[theoryId,pin.revision],`Judge episode using revision ${pin.revision}`);
+   if(result)await refresh();
+  }catch(e){setError(e instanceof Error?e.message:String(e));}
+  finally{setLoading('');}
  };
  const readValue=async(contract:string,method:string,args:unknown[])=>{
   const data=await getJson('/api/read?'+new URLSearchParams({contract,method,args:JSON.stringify(args)}));
@@ -179,7 +199,10 @@ export default function FanTheories({proof,manifest:initial,account,connect,act,
           {item.url&&(!isShieldedCase||revealed[quoteKey])&&<a className="source-link" href={item.url} target="_blank" rel="noreferrer">Wikipedia · revision {revision??'source'} <ArrowUpRight size={13}/></a>}
           {item.reason&&<p className="muted small">{item.reason}</p>}
          </div></li>
-        })}</ol>:<div className="timeline-empty"><Clock size={17}/><p>{current.status==='FAILED'&&isLiveCase?`Scheduled for ${current.airDate?prettyDate(current.airDate):'soon'}. A future compiled card settles after the broadcast and a matching non-empty summary is available; if no summary exists by ${current.summaryDeadline?prettyDate(current.summaryDeadline):'the evidence deadline'}, it becomes VOID with refunds. This compile failed, so no on-chain card exists yet.`:current.status==='FAILED'?'Compilation failed, so no episode result was created. The finalized compile receipt is listed below.':isLiveCase?`Scheduled for ${current.airDate?prettyDate(current.airDate):'soon'}. It settles after the episode airs and a non-empty summary is available; the pool is VOID with refunds if no summary is available by ${current.summaryDeadline?prettyDate(current.summaryDeadline):'the evidence deadline'}.`:'No finalized episode result is recorded yet.'}</p></div>}
+       })}</ol>:<div className="timeline-empty"><Clock size={17}/><p>{isLiveCase
+        ? `Scheduled for ${current.airDate?prettyDate(current.airDate):'a future broadcast'}. ${current.theoryId?'Judgment requires a matching summary revision after airing':'No finalized live card is recorded'}. ${current.summaryDeadline?`Evidence window ends ${prettyDate(current.summaryDeadline)}.`:''}`
+        : current.status==='FAILED'?'The replay stopped before recording an episode result.':'No finalized episode result is recorded yet.'}</p></div>}
+       {canResolve&&account&&<button className="secondary" disabled={busy||loading==='episode'} onClick={()=>void resolveEpisode()}>Judge next episode</button>}
        {remote?.readAt&&<p className="micro">LIVE FINALIZED READ · {new Date(remote.readAt).toLocaleString()}</p>}
       </section>
       {current.claims&&Object.values(current.claims).some(claim=>claim.status==='PAID')&&<section className="theory-receipts"><h3>Verified native claims</h3>{Object.entries(current.claims).filter(([,claim])=>claim.status==='PAID').map(([role,claim])=><p key={role}>{claim.amount} wei · PAID</p>)}</section>}
@@ -205,8 +228,8 @@ export default function FanTheories({proof,manifest:initial,account,connect,act,
    <form onSubmit={submitTheory}>
     <label>Your theory<textarea required minLength={8} maxLength={700} value={theory} onChange={e=>setTheory(e.target.value)} placeholder="e.g. The missing character returns before the season finale."/></label>
     <div className="form-row"><label>Show<input required maxLength={120} value={show} onChange={e=>setShow(e.target.value)} placeholder="Game of Thrones"/></label><label>Expiry season<input required type="number" min="1" max="100" value={expiry} onChange={e=>setExpiry(e.target.value)}/></label></div>
-    <label>Wikipedia article title <span className="muted small">(optional)</span><input maxLength={180} value={article} onChange={e=>setArticle(e.target.value)} placeholder="Game of Thrones season 6"/></label>
-    <button className="primary" type="submit" disabled={busy||!boardReady}>{busy?'Waiting for StudioNet…':boardReady?'Compile theory':boardDeployed?'Compile paused':'Compile after deployment'} <ArrowRight size={16}/></button>
+    <label>Wikipedia article title<input required minLength={2} maxLength={180} value={article} onChange={e=>setArticle(e.target.value)} placeholder="Game of Thrones season 6"/></label>
+    <button className="primary" type="submit" disabled={busy||!boardReady||loading==='compile'}>{busy?'Waiting for StudioNet…':loading==='compile'?'Checking Wikipedia…':boardReady?'Compile theory':boardDeployed?'Compile paused':'Compile after deployment'} <ArrowRight size={16}/></button>
     {formMessage&&<p role="status" className="micro">{formMessage}</p>}
     {!boardDeployed&&<p className="micro">TheoryBoard deployment is not recorded yet. Browsing recorded theories and evidence never needs a wallet.</p>}
     {boardReady&&!account&&<p className="micro">Connect a wallet to submit. Browsing recorded theories and evidence never needs a wallet.</p>}

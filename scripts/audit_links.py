@@ -53,7 +53,14 @@ def main():
             counts[kind]+=1
             response=session.get(target,timeout=45)
             assert response.status_code==200,f'HTTP {response.status_code}'
-            if kind=='contract':assert response.json().get('type')=='CONTRACT','Record is not CONTRACT'
+            if kind=='contract':
+                record=response.json()
+                assert record.get('type')=='CONTRACT','Record is not CONTRACT'
+                assert str(record.get('address','')).lower()==expected.lower(),'Contract address record mismatch'
+                if '/api/' not in url:
+                    page=session.get(url,timeout=45)
+                    assert page.status_code==200,f'Explorer contract page HTTP {page.status_code}'
+                    assert urlsplit(page.url).path.lower()==urlsplit(url).path.lower(),'Explorer contract page redirected to another record'
             elif kind=='transaction':
                 record=response.json()
                 assert expected.lower() in json.dumps(record).lower(),'Transaction record mismatch'

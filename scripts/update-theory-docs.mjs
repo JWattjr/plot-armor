@@ -9,13 +9,32 @@ const txLink=(label)=>proof.transactionStates?.[label]?.startsWith('FINALIZED_')
  link('tx',proof.transactions[label]):proof.transactions[label]?
   `\`${proof.transactions[label]}\` (${proof.transactionStates?.[label]==='CANCELED'?'canceled':'pending'})`:'—';
 const cell=value=>String(value??'').replaceAll('|','\\|').replaceAll('\n',' ');
-const cases=[...proof.cases,...proof.verificationCases,...proof.liveCases];
+const hound=proof.cases.find(item=>item.id==='hound-cleganebowl');
+const cases=[hound,...proof.cases.filter(item=>item!==hound),...proof.verificationCases,...proof.liveCases];
+const parentReceipts=id=>Object.keys(proof.transactions).filter(label=>
+ (label==='compile-'+id||label.startsWith('resolve-'+id+'-'))&&!label.includes('-child-'));
+const votes=label=>{
+ const path=proof.receiptFiles?.[label];
+ if(!path)return '';
+ const receipt=JSON.parse(read(path));
+ const cast=Object.values(receipt.consensus_data?.votes??{}).map(value=>String(value).toLowerCase());
+ const counts=Object.entries(cast.reduce((counts,vote)=>({...counts,[vote]:(counts[vote]??0)+1}),{}));
+ const voteText=counts.length?counts.map(([vote,count])=>`${count} ${vote.replaceAll('_',' ')}`).join(', '):'votes unavailable';
+ return ` (${receipt.status} · ${receipt.result_name??'result unavailable'} · ${voteText})`;
+};
 const publicProof='[Proof manifest](../deploy/proof-theories.json)';
-const summary=`**${proof.caseCompletion.completed}/${proof.caseCompletion.total} cases completed (${proof.caseCompletion.percent}%).** Deposits: **${proof.depositsUsedWei}/${proof.depositCapWei} wei**. Reserved: **${proof.depositsReservedWei??'0'} wei**.`;
+const summary=`**${proof.caseCompletion.completed}/${proof.caseCompletion.total} cases completed (${proof.caseCompletion.percent}%).** The run deposited **${proof.depositsUsedWei}/${proof.depositCapWei} wei** and has **${proof.depositsReservedWei??'0'} wei** reserved.`;
+const canary=proof.canary?.diagnostics;
+const failureNote=proof.canary?.status==='FAILED'?[
+ `The zero-deposit Hound canary failed. ${canary?.reason==='max_recovery_cycles_exceeded'?`StudioNet exhausted ${canary.recoveryCycles??'its'} recovery cycles. `:''}The runner stopped before any other case or deposit.`,
+ ...(canary?.execution==='FINISHED_WITH_RETURN'&&canary.leader?.some(row=>row.execution==='SUCCESS')?['The leader returned successfully.']:[]),
+ ...(!canary?.validators?.length&&!canary?.rounds?.length?['The receipt contains zero recorded votes and no validator stdout.']:[]),
+ 'The raw receipt is archived in the '+publicProof+'.',
+].join(' '):'';
 const live=proof.liveCases[0];
 const liveStatus=live.status==='ACTIVE'&&live.theoryId
- ? `Scrubs S2E10 is open as \`${live.theoryId}\` and settles after the 9 December 2026 airing once a matching non-empty summary is available. The evidence deadline is 16 December 2026.`
- : 'ABC schedules Scrubs S2E10 for 9 December 2026. The current run has no finalized live card. An active theory would wait for a matching non-empty summary through 16 December 2026.';
+ ? `Scrubs S2E10 is open as \`${live.theoryId}\` and can be judged after the 9 December 2026 airing using a matching non-empty summary. The eligible revision window ends 16 December 2026.`
+ : 'ABC schedules Scrubs S2E10 for 9 December 2026. The current run has no finalized live card. The eligible post-air revision window ends 16 December 2026.';
 const supplemental=proof.liveCases.find(item=>item.id==='abbott-parents');
 const supplementalNote=supplemental
  ? `ABC schedules Abbott Elementary S6E8 “Parents” for 9 December 2026. Recorded case status: ${proof.caseRuns?.[supplemental.id]?.status??supplemental.status}. [ABC episode listing](${supplemental.officialSchedule}).`:'';
@@ -26,7 +45,8 @@ const report=[
  summary,'',
  ...(Object.values(proof.contracts).some(row=>!row.address)?
   ['The deployment is in progress. A contract appears below once its deployment has finalized.','']:[]),
- 'The Board freezes the schedule from a named Wikipedia revision. Validators check that revision and independently review the proposed theory against prior summaries. The Resolver selects one eligible episode summary at a time, and the linked Pools requires a finalized terminal Resolver result before settlement. Earlier deployments and failed receipts are retained under `supersededDeployments` in the '+publicProof+'.','',
+ 'The app and runner supply explicit Wikipedia article and revision pins. The Board and Resolver normally make one request per participant and verify the full revision digest for consensus. The Resolver judges one matching non-empty summary. A pinned empty summary leaves the episode pending, including after the seven-day evidence window. The linked Pools requires a finalized terminal Resolver result before settlement. Earlier deployments and failed receipts are retained under `supersededDeployments` in the '+publicProof+'.','',
+ ...(failureNote?[failureNote,'']:[]),
  '| Contract | StudioNet address (61999) | Finalized deployment |','|---|---|---|',
  ...Object.entries(proof.contracts).map(([name,row])=>
   `| ${name} | ${link('address',row.address)} | ${txLink('deploy-'+name)} |`),'',
@@ -34,9 +54,10 @@ const report=[
  ...cases.map(item=>{
   const run=proof.caseRuns?.[item.id];
   const state=run?.status??item.status;
-  const label=run?.failedTransaction??item.transactionLabel??'compile-'+item.id;
+  const labels=item.transactionLabel?[item.transactionLabel]:parentReceipts(item.id);
   const detail=run?.failure??run?.reason??item.failure??item.reason??run?.terminal;
-  return `| ${cell(item.cardTitle??item.id)} | ${cell(state)}${detail?' · '+cell(detail):''} | ${txLink(label)} |`;
+  const receipts=labels.map(label=>txLink(label)+votes(label)).join('<br>');
+  return `| ${cell(item.cardTitle??item.id)} | ${cell(state)}${detail?' · '+cell(detail):''} | ${receipts||'—'} |`;
  }),'',
  'The proof manifest lists all transaction hashes, separate receipts for callback and native transfer transactions, and the before/after balance snapshots. '+refund,'',
  liveStatus+' [ABC schedule]('+live.officialSchedule+').','',
@@ -71,6 +92,6 @@ const spoken=firstDone
 replaceSection(demo,'## 0:12–0:28','## 0:28–0:39',
  '## 0:12–0:28 — Show the recorded result\n\n**Screen:** '+replayCopy+'\n\n> '+spoken+'\n\n');
 replaceSection(demo,'## 0:28–0:39','## 0:39–0:55',
- '## 0:28–0:39 — Explain the live schedule\n\n**Screen:** Select Scrubs and show December 9 and the December 16 summary deadline.\n\n> “'+liveStatus+'”\n\n');
+ '## 0:28–0:39 — Explain the live schedule\n\n**Screen:** Select Scrubs and show the December 9 air date and the December 16 evidence cutoff.\n\n> “'+liveStatus+'”\n\n');
 save(demo,read(demo).replace(/Fan Theories replay completion: [^.]+\./,
  `Fan Theories case completion: ${proof.caseCompletion.completed} of ${proof.caseCompletion.total}.`));

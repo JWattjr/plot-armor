@@ -9,12 +9,21 @@ const proof=JSON.parse(readFileSync('deploy/proof-theories.json','utf8')) as {
  caseCompletion?:{failed?:string[];notRun?:string[]};
  failedTransactions?:Record<string,{hash:string;state:string;result?:string;reason?:string}>;limitations?:Record<string,string>;compileBlockedReason?:string;
  depositCapWei?:string;depositsUsedWei?:string;balanceTable?:unknown[];supersededDeployments?:unknown[];sourceCommit?:string|null;
+ canary?:unknown;requestBudget?:unknown;receiptFiles?:Record<string,string>;
 };
 const oneLiner='Fan theories survive episode by episode while GenLayer checks evidence, guards spoilers, and settles BELIEVE/DOUBT pools.';
-const description='Plot Armor freezes an episode schedule before a fan theory can take stakes. Validators independently verify the Wikipedia revision, the proposition and whether an existing summary already resolves it. After air, validators judge one non-empty episode summary at a time. Episode number and air date must match the frozen schedule, and titles must agree when both exist. Validators agree on the summary digest and verdict and check the leader’s quote against their own extraction. With no matching summary by seven days after air, the Resolver can VOID the theory and trigger refunds. Pools use deterministic accounting and require native credit before a claim is marked paid. Historical replays are labeled and use a cumulative 1,000-wei deposit cap.';
+const description='Plot Armor freezes an episode schedule from a pinned Wikipedia revision before a fan theory can take stakes. Each consensus participant normally fetches one revision and independently checks the schedule, proposition and already-aired summaries. After air, validators judge one matching episode with a non-empty summary. They agree on the evidence digests and verdict and check the leader’s quote against their own extraction. Revisions must fall within seven days after air. An empty summary leaves an episode pending. A fully judged range with no decisive result can VOID and refund stakes. Pools use deterministic accounting and verify native credit before marking a claim paid. Historical replays are labeled and have a cumulative 1,000-wei deposit cap.';
 const transactionLinks=(map:TransactionMap)=>Object.entries(map)
  .filter(([label])=>proof.transactionStates?.[label]?.startsWith('FINALIZED_'))
  .map(([label,hash])=>({label,hash,url:explorer('tx',hash)}));
+const receiptStatus=(label:string)=>{
+ const file=proof.receiptFiles?.[label];
+ if(!file)return {status:proof.transactionStates?.[label]??null,result:null,votes:{}};
+ const row=JSON.parse(readFileSync(file,'utf8')) as {
+  status?:string;result_name?:string;consensus_data?:{votes?:Record<string,string>};
+ };
+ return {status:row.status??null,result:row.result_name??null,votes:row.consensus_data?.votes??{}};
+};
 const cases=[...proof.cases,...(proof.verificationCases??[]),...proof.liveCases].map(item=>{
  const id=String(item.id??'');
  const receipts=transactionLinks(proof.transactions).filter(row=>row.label.includes(id));
@@ -25,7 +34,7 @@ const cases=[...proof.cases,...(proof.verificationCases??[]),...proof.liveCases]
   .map(([label,row])=>({label,...row,url:row.state==='FINALIZED_ERROR'?explorer('tx',row.hash):null}));
  const run=proof.caseRuns?.[id];
  return {id,label:item.label,status:run?.status??item.status,theoryId:item.theoryId??null,
-  terminal:run?.terminal??null,receipts,failures};
+  terminal:run?.terminal??null,receipts:receipts.map(row=>({...row,...receiptStatus(row.label)})),failures};
 });
 const contracts=Object.entries(proof.contracts).map(([name,item])=>({
  name,address:item.address??null,explorer:item.address?explorer('address',item.address):null,
@@ -59,6 +68,7 @@ const output={
   {contract:'TheoristRecord',judgment:'No model judgment. Deterministic points from finalized theory, resolution, and pool state.'},
  ],
  cases,transactions:transactionLinks(proof.transactions),verificationCases:proof.verificationCases??[],
+ canary:proof.canary??null,requestBudget:proof.requestBudget??null,
  pendingTransactions:Object.entries(proof.transactions).filter(([label])=>proof.transactionStates?.[label]==='SUBMITTED')
   .map(([label,hash])=>({label,hash})),
  evidenceEntries:contractEvidence,

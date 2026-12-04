@@ -76,40 +76,38 @@ def source_parser():
 
 
 def verify_evidence(case, resolution, parser):
+    from theories import PINS, pinned_episode_evidence
     for item in resolution.get('timeline', []):
         episode = item.get('episode') or {}
-        url = item.get('url')
-        need(url and 'oldid=' in url, 'Timeline is missing a permanent Wikipedia revision for ' + case['id'])
-        response = session.get(url, timeout=45)
-        need(response.status_code == 200, 'Wikipedia revision HTTP ' + str(response.status_code))
-        summary = parser['extract_summary'](response.text, episode)
-        need(summary and parser['summary_digest'](summary) == item.get('digest'), 'Episode extraction digest mismatch for ' + case['id'])
-        quote = item.get('quote', '')
-        need(8 <= len(quote) <= 400 and quote in summary, 'Resolver quote is not verbatim in the pinned summary')
+        pin_key = f"{episode['season']}:{episode['episode']}"
+        pin = PINS[case['id']]['postAirRevisions'][pin_key]
+        expectation = pinned_episode_evidence(episode)
+        need(item.get('revision') == pin == expectation['revision'], 'Unexpected post-air revision pin')
+        params = {'action': 'query', 'prop': 'revisions', 'revids': str(pin),
+                  'rvprop': 'ids|timestamp|content', 'rvslots': 'main', 'format': 'json'}
+        response = session.get('https://en.wikipedia.org/w/api.php', params=params, timeout=45)
+        need(response.status_code == 200, 'Wikipedia pinned revision HTTP ' + str(response.status_code))
+        pages = list(response.json()['query']['pages'].values())
+        need(len(pages) == 1 and pages[0]['title'] == episode['article'] and pages[0]['ns'] == 0,
+             'Evidence article differs from frozen source')
+        row, = pages[0]['revisions']
+        need(row['revid'] == pin, 'Wikipedia response does not identify the pinned revision')
+        text = row['slots']['main']['*']
+        source_digest = hashlib.sha256(text.encode('utf8')).hexdigest()
+        need(source_digest == item.get('source_digest') == expectation['source_digest'],
+             'Full wikitext digest differs from pinned episode evidence')
+        summary = parser['extract_summary'](text, episode)
+        need(summary and parser['summary_digest'](summary) == item.get('digest') == expectation['digest'],
+             'Episode extraction digest mismatch for ' + case['id'])
+        excerpt = item.get('quote', '')
+        need(8 <= len(excerpt) <= 400 and excerpt in summary, 'Resolver quote is not verbatim in the pinned summary')
         air = int(episode['air_utc'])
-        deadline = air + 7 * 86400
-        need(air <= int(item.get('revision_utc', 0)) <= deadline, 'Evidence revision is outside the episode window')
-        params = {'action': 'query', 'format': 'json', 'prop': 'revisions', 'titles': episode['article'],
-                  'rvprop': 'ids|timestamp', 'rvdir': 'newer',
-                  'rvstart': datetime.fromtimestamp(air, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
-                  'rvend': datetime.fromtimestamp(deadline, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
-                  'rvlimit': '10'}
-        earliest = None
-        for _ in range(50):
-            listing = session.get('https://en.wikipedia.org/w/api.php', params=params, timeout=45)
-            need(listing.status_code == 200, 'Wikipedia revision-list HTTP ' + str(listing.status_code))
-            page = next(iter(listing.json()['query']['pages'].values()))
-            for revision in page.get('revisions', []):
-                candidate_url = 'https://en.wikipedia.org/w/index.php?title=' + quote(episode['article'], safe='') + '&oldid=' + str(revision['revid']) + '&action=raw'
-                candidate = session.get(candidate_url, timeout=45)
-                need(candidate.status_code == 200, 'Candidate Wikipedia revision is unavailable')
-                if parser['extract_summary'](candidate.text, episode):
-                    earliest = int(revision['revid'])
-                    break
-            if earliest is not None or 'continue' not in listing.json():
-                break
-            params['rvcontinue'] = listing.json()['continue']['rvcontinue']
-        need(earliest == int(item['revision']), 'Resolver did not select the earliest eligible revision containing a summary')
+        stamp = int(datetime.fromisoformat(row['timestamp']).timestamp())
+        need(air < stamp <= air + 7 * 86400 and stamp == item.get('revision_utc'),
+             'Evidence revision is outside the episode window')
+        url = ('https://en.wikipedia.org/w/index.php?title=' + quote(episode['article'], safe='')
+               + '&oldid=' + str(pin) + '&action=raw')
+        need(item.get('url') == url, 'Timeline lacks the canonical immutable Wikipedia revision')
 
 
 def links():
@@ -292,7 +290,7 @@ def main():
     for name, item in PROOF['contracts'].items():
         if name in missing:
             continue
-        source = (ROOT / 'contracts' / item['source']).read_bytes()
+        source = (ROOT / 'contracts' / item['source']).read_text(encoding='utf8').encode('utf8')
         need(hashlib.sha256(source).hexdigest() == item['sourceSha256'], 'Local source hash mismatch: ' + name)
         deployed = rpc.provider.make_request('gen_getContractCode', [item['address']])['result']
         deployed_bytes = base64.b64decode(deployed) if isinstance(deployed, str) else bytes(deployed)
@@ -311,6 +309,22 @@ def main():
              'Failure hash does not match the durable transaction journal: ' + label)
         need(PROOF.get('transactionStates', {}).get(label) in ('FINALIZED_ERROR', 'CANCELED'),
              'Failed transaction state must be finalized or canceled: ' + label)
+
+    canary = PROOF.get('canary', {})
+    if canary.get('status') in ('PASS', 'FAILED') and canary.get('hash'):
+        receipt = rpc.provider.make_request('eth_getTransactionByHash', [canary['hash']])['result']
+        note = canary.get('diagnostics', {})
+        need(receipt and receipt.get('status') == note.get('status') and receipt.get('result_name') == note.get('result'),
+             'Canary status differs from the saved receipt')
+        if canary['status'] == 'PASS':
+            need(receipt_success(receipt) and receipt.get('result_name') == 'MAJORITY_AGREE',
+                 'Canary did not finalize with majority agreement')
+            compile_receipt = raw_receipt(canary['compile']['hash'])
+            need(receipt_success(compile_receipt) and compile_receipt.get('result_name') == 'MAJORITY_AGREE',
+                 'Canary compile did not finalize with majority agreement')
+        else:
+            need(PROOF.get('depositsUsedWei', '0') == '0' and set(PROOF.get('caseRuns', {})) <= {'hound-cleganebowl'},
+                 'Another Fan Theories case or deposit occurred behind a failed canary')
 
     paid_claims = verify_cases(source_parser())
     board_ids = read('TheoryBoard', 'get_ids')

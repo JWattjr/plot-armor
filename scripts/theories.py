@@ -1,7 +1,7 @@
 """Resumable Fan Theories deployment and one-time StudioNet replay runner.
 
 Hashes are written before polling. A finalized failure locks its transaction label
-and its case. Nothing beyond the first Hound compile runs without majority agreement.
+and its case. Nothing beyond the zero-deposit Hound compile and judgment runs without majority agreement.
 """
 import base64
 import hashlib
@@ -109,6 +109,7 @@ def receipt_diagnostics(receipt):
         'result': receipt.get('result_name', receipt.get('resultName')),
         'execution': receipt.get('txExecutionResultName'),
         'reason': consensus.get('error'),
+        'recoveryCycles': consensus.get('recovery_count'),
         'votes': consensus.get('votes') or {},
         'leader': participants(consensus.get('leader_receipt') or []),
         'validators': participants(consensus.get('validators') or []),
@@ -734,6 +735,9 @@ def run_canary(c, p):
         return False
     if gate.get('status') == 'PASS':
         return True
+    item['stakePlan'] = []
+    save(p)
+    current_label = label
     try:
         compile_case(c, p, item)
         path = ROOT / p['receiptFiles'][label]
@@ -741,12 +745,21 @@ def run_canary(c, p):
         if (not status_final(receipt) or not successful(receipt)
                 or receipt.get('result_name') != 'MAJORITY_AGREE'):
             raise RuntimeError('Hound compile lacks finalized majority agreement.')
-        gate.update({'status': 'PASS', 'hash': p['transactions'][label],
+        gate['compile'] = {'hash': p['transactions'][label], 'diagnostics': receipt_diagnostics(receipt)}
+        save(p)
+        current_label = 'resolve-' + item['id'] + '-s8e5-a1'
+        resolution = resolve(c, p, item)
+        receipt = json.loads((ROOT / p['receiptFiles'][current_label]).read_text(encoding='utf8'))
+        if (resolution.get('status') != 'CONFIRMED' or not status_final(receipt) or not successful(receipt)
+                or receipt.get('result_name') != 'MAJORITY_AGREE'):
+            raise RuntimeError('Hound judgment lacks a confirmed state and finalized majority agreement.')
+        p['caseRuns'][item['id']]['status'] = 'COMPLETE'
+        gate.update({'status': 'PASS', 'hash': p['transactions'][current_label],
                      'diagnostics': receipt_diagnostics(receipt)})
     except Exception as error:
         state = mark_case_problem(p, item, error)
-        gate.update({'status': state, 'hash': p['transactions'].get(label), 'reason': str(error)})
-        receipt_file = p.get('receiptFiles', {}).get(label)
+        gate.update({'status': state, 'hash': p['transactions'].get(current_label), 'reason': str(error)})
+        receipt_file = p.get('receiptFiles', {}).get(current_label)
         if receipt_file:
             gate['diagnostics'] = receipt_diagnostics(json.loads((ROOT / receipt_file).read_text(encoding='utf8')))
     update_case_completion(p)

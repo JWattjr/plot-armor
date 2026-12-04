@@ -19,6 +19,7 @@ try{
  assert.equal(manifest.contracts.TheoryBoard.address,proof.contracts.TheoryBoard.address);
  assert.deepEqual(manifest.caseCompletion,proof.caseCompletion);
  assert.equal('caseRuns' in manifest,false,'public proof should hide the complete rehearsal journal');
+ assert.equal('canary' in manifest,false,'public proof should keep validator logs out of the spoiler-free payload');
 
  const checkOverflow=async(label)=>{
   const metrics=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth}));
@@ -36,12 +37,18 @@ try{
   const houndReceipt=await page.locator('.theory-receipts a').first().getAttribute('href');
   assert.match(houndReceipt??'',/^https:\/\/explorer-studio\.genlayer\.com\/tx\/0x[\da-f]{64}$/i);
  }
+ if(proof.transactionStates['compile-hound-cleganebowl']==='CANCELED'){
+  const hash=proof.transactions['compile-hound-cleganebowl'];
+  await page.getByText(hash,{exact:true}).waitFor();
+  assert.equal(await page.locator(`a[href$="/${hash}"]`).count(),0);
+ }
  if(hound.status==='CONFIRMED'){
   await page.locator('.theory-timeline').getByText('CONFIRMED',{exact:true}).waitFor();
   assert.equal(await page.locator('.theory-timeline blockquote').count(),0);
   await page.getByRole('button',{name:'Reveal episode quote'}).click();
   await page.locator('.theory-timeline blockquote').waitFor();
-  await page.getByRole('heading',{name:'Verified native claims'}).waitFor();
+  if(proof.caseRuns['hound-cleganebowl']?.claims)
+   await page.getByRole('heading',{name:'Verified native claims'}).waitFor();
  }
 
  await page.locator('.theory-index').filter({hasText:'Jon Snow'}).click();
@@ -60,8 +67,8 @@ try{
  assert.match(scrubsText,/9 Dec 2026/);
  assert.match(scrubsText,/16 Dec 2026/);
  const scrubs=proof.liveCases.find(item=>item.id==='scrubs-my-wonderful-life');
- if(scrubs.status==='FAILED')assert.match(scrubsText,/no on-chain card exists yet/);
- if(scrubs.status==='ACTIVE')assert.match(scrubsText,/settles after the episode airs/);
+ if(!scrubs.theoryId)assert.match(scrubsText,/No finalized live card is recorded/);
+ if(scrubs.status==='ACTIVE')assert.match(scrubsText,/Judgment requires a matching summary revision after airing/);
  if(hasReceipt('scrubs-my-wonderful-life'))
   assert.ok(await page.locator('.theory-receipts a').count()>0,'live receipt is visible without a wallet');
  await checkOverflow('Scrubs case');

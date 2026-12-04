@@ -74,7 +74,7 @@ export function publicTheoryProof(revealCase?:string,revealEpisode?:string):Reco
   });
  }
  // Journal and superseded records can contain evidence a viewer has yet to reveal.
- for(const field of ['caseRuns','supersededDeployments','failedTransactions','receipts','receiptFiles'])delete manifest[field];
+ for(const field of ['caseRuns','supersededDeployments','failedTransactions','receipts','receiptFiles','canary'])delete manifest[field];
  return manifest;
 }
 export function proof():Proof{

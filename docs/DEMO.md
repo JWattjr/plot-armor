@@ -16,9 +16,9 @@
 
 ## 0:28–0:39 — Explain the live schedule
 
-**Screen:** Select Scrubs and show December 9 and the December 16 summary deadline.
+**Screen:** Select Scrubs and show the December 9 air date and the December 16 evidence cutoff.
 
-> “ABC schedules Scrubs S2E10 for 9 December 2026. The current run has no finalized live card. An active theory would wait for a matching non-empty summary through 16 December 2026.”
+> “ABC schedules Scrubs S2E10 for 9 December 2026. The current run has no finalized live card. The eligible post-air revision window ends 16 December 2026.”
 
 ## 0:39–0:55 — Show the separate payout proof
 
