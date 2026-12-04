@@ -45,7 +45,7 @@ SOURCES = {
     'TheoryPools': ('theory_pools.py', 'Deterministic BELIEVE/DOUBT pools, refunds, and verified native claims.'),
     'TheoristRecord': ('theorist_record.py', 'Deterministic called-it-first points from finalized results.'),
 }
-DEPLOYMENT_SET = 'named-wikipedia-evidence-v1'
+DEPLOYMENT_SET = 'prior-summary-gate-v1'
 REPLAY_EVIDENCE = {
     (6, 8): ('got-s6-s8-first-725021162', 'the Waif arrives'),
     (6, 9): ('got-s6-s9-first-726106265', 'Jon beats Ramsay'),
@@ -121,7 +121,8 @@ def mark_case_problem(p, item, error):
                           leader_result + '. No theory state was read back; this case was not retried.')
                 failure_details['leaderError'] = leader_result
             else:
-                reason = 'Transaction ' + label + ' finalized with ' + str(result) + '; the write was not retried.'
+                reason = ('Transaction ' + label + ' ended with ' + str(receipt.get('status')) + ' / '
+                          + str(result) + '; the write was not retried.')
             failure_details.update({'execution': execution, 'result': result,
                                     'receiptFile': receipt_file})
             p['failedTransactions'][label].update(failure_details)
@@ -219,7 +220,7 @@ def prepare_redeployment(p):
     old = {
         'set': p.get('deploymentSet', 'parser-failed-v0'),
         'status': 'SUPERSEDED',
-        'reason': 'Replaced after incomplete StudioNet replays. The successor reads a named Wikipedia schedule without depending on the search endpoint.',
+        'reason': 'The named-article canary reached validators, who rejected a leader answer that treated an empty future summary as grounds for rejection. The successor separates wording review and prior evidence.',
         'contracts': p.get('contracts', {}), 'transactions': p.get('transactions', {}),
         'receiptFiles': p.get('receiptFiles', {}), 'transactionStates': p.get('transactionStates', {}),
         'failedTransactions': p.get('failedTransactions', {}), 'caseRuns': p.get('caseRuns', {}),
@@ -283,10 +284,14 @@ def write_tx(c, p, label, *, contract=None, method=None, args=None, value=0, cod
         receipt = final(tx_client, tx_hash, receipt_name, seconds=wait_seconds)
     except Exception as error:
         current = raw(tx_client, tx_hash)
-        if status_final(current) and not successful(current):
-            failures[label] = {'hash': tx_hash, 'state': 'FINALIZED_ERROR',
-                               'result': current.get('result_name', current.get('resultName'))}
-            p['transactionStates'][label] = 'FINALIZED_ERROR'
+        if current and (current.get('status') == 'CANCELED' or (status_final(current) and not successful(current))):
+            state = 'CANCELED' if current.get('status') == 'CANCELED' else 'FINALIZED_ERROR'
+            failures[label] = {'hash': tx_hash, 'state': state, 'result': current.get('result_name', current.get('resultName'))}
+            p['transactionStates'][label] = state
+            if state == 'CANCELED':
+                path = 'deploy/receipts/' + receipt_name + '.json'
+                (ROOT / path).write_text(json.dumps(current, indent=2), encoding='utf8')
+                p.setdefault('receiptFiles', {})[label] = path
             save(p)
         raise
     receipt_files = p.setdefault('receiptFiles', {})
@@ -384,7 +389,7 @@ def returned_id(receipt, pattern):
     return value
 
 
-def compile_case(c, p, item, historical=True):
+def compile_case(c, p, item, historical=True, wait_seconds=120):
     if item.get('theoryId'):
         result = read(c, address(p, 'TheoryBoard'), 'get_theory', [item['theoryId']])
         theory_id = item['theoryId']
@@ -400,7 +405,7 @@ def compile_case(c, p, item, historical=True):
             article = item.get('sourceArticle', 'Scrubs (2026 TV series)')
             method, args = 'compile_from_article', [item['theory'], item['show'], int(item['expirySeason']), article]
         receipt = write_tx(c, p, 'compile-' + item['id'], contract=address(p, 'TheoryBoard'),
-                           method=method, args=args, heavy=True, wait_seconds=120)
+                           method=method, args=args, heavy=True, wait_seconds=wait_seconds)
         theory_id = returned_id(receipt, r'theory-\d+')
         result = read(c, address(p, 'TheoryBoard'), 'get_theory', [theory_id])
     expected_status = item.get('expectedStatus', 'ACTIVE')
@@ -749,16 +754,17 @@ def update_case_completion(p):
                 for item in p.get('liveCases', []))
     completed = [name for name, status in rows if status == 'COMPLETE']
     failed = [name for name, status in rows if status == 'FAILED']
-    pending = [name for name, status in rows if status == 'PENDING']
-    not_run = [name for name, status in rows if status not in ('COMPLETE', 'FAILED', 'PENDING')]
+    pending = [name for name, status in rows if status in ('PENDING', 'RUNNING', 'COMPILED', 'ADVANCED', 'RESOLVED')]
+    counted = set(completed + failed + pending)
+    not_run = [name for name, _ in rows if name not in counted]
     total = len(rows)
     p['caseCompletion'] = {'completed': len(completed), 'total': total,
-                           'percent': (len(completed) * 100 // total) if total else 0,
+                           'percent': round(len(completed) * 100 / total, 1) if total else 0,
                            'failed': failed, 'pending': pending, 'notRun': not_run}
     save(p)
 
 
-def compile_live(c, p):
+def compile_live(c, p, wait_seconds=120):
     live = p.get('liveCases', [])
     if len(live) not in (1, 2):
         raise RuntimeError('Configure one or two official-schedule live theory cases.')
@@ -770,7 +776,7 @@ def compile_live(c, p):
             if item.get('theoryId'):
                 state = read(c, address(p, 'TheoryBoard'), 'get_theory', [item['theoryId']])
             else:
-                state = compile_case(c, p, item, historical=False)
+                state = compile_case(c, p, item, historical=False, wait_seconds=wait_seconds)
             if state.get('status') != 'ACTIVE' or not state.get('accepted'):
                 raise RuntimeError('Live theory did not finalize as active: ' + item['id'])
             item['status'] = state['status']
@@ -817,7 +823,7 @@ def main():
         return
     if stage == 'canary':
         deploy(c, p, only_board=True)
-        compile_live(c, p)
+        compile_live(c, p, wait_seconds=900)
         return
     if stage in ('deploy', 'all'):
         deploy(c, p)
