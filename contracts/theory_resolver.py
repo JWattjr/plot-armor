@@ -5,7 +5,7 @@ import json
 import re
 from datetime import datetime, timezone
 from html import unescape
-from urllib.parse import quote, urlencode
+from urllib.parse import quote
 from genlayer import *
 
 
@@ -128,42 +128,56 @@ def summary_digest(summary):
     return hashlib.sha256(summary.encode()).hexdigest()
 
 
-def select_revision(episode, cursor, cutoff):
-    start = datetime.fromtimestamp(episode['air_utc'], tz=timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-    end = datetime.fromtimestamp(cutoff, tz=timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-    params = {'action': 'query', 'format': 'json', 'prop': 'revisions', 'titles': episode['article'],
-              'rvprop': 'ids|timestamp', 'rvdir': 'newer', 'rvstart': start, 'rvend': end, 'rvlimit': '10'}
-    if cursor:
-        params['rvcontinue'] = cursor
-    response = gl.nondet.web.get('https://en.wikipedia.org/w/api.php?' + urlencode(params), headers={'User-Agent': 'Mozilla/5.0 PlotArmor/1.0 (episode prediction research)'})
-    require(response.status == 200, 'revision API unavailable; wait for the evidence deadline')
-    data = json.loads(response.body.decode())
-    require('error' not in data and 'query' in data, 'invalid revision response')
-    pages = list(data['query']['pages'].values())
-    require(len(pages) == 1, 'one frozen article required')
+class FetchUnavailable(Exception):
+    pass
+
+
+def fetch_pinned_revision(article, revision):
+    api = ('https://en.wikipedia.org/w/api.php?action=query&prop=revisions&revids='
+           + str(revision) + '&rvprop=ids%7Ctimestamp%7Ccontent&rvslots=main&format=json')
+    for attempt in range(1, 4):
+        try:
+            response = gl.nondet.web.get(
+                api, headers={'User-Agent': 'Mozilla/5.0 PlotArmor/1.0 (episode prediction research)'})
+        except Exception as error:
+            issue = type(error).__name__
+        else:
+            if response.status == 200:
+                break
+            issue = 'HTTP ' + str(response.status)
+            if response.status not in (408, 425, 429) and response.status < 500:
+                message = f'Wikipedia fetch unavailable: revision {revision}, attempt {attempt}, {issue}'
+                print(message)
+                raise FetchUnavailable(message)
+        print(f'Wikipedia fetch unavailable: revision {revision}, attempt {attempt}, {issue}')
+    else:
+        raise FetchUnavailable(f'Wikipedia fetch unavailable after 3 attempts: revision {revision}, {issue}')
+    data = json.loads(response.body.decode('utf8'))
+    pages = list(data.get('query', {}).get('pages', {}).values())
+    require(len(pages) == 1 and pages[0].get('title') == article and pages[0].get('ns') == 0,
+            'pinned Wikipedia article mismatch')
     revisions = pages[0].get('revisions', [])
-    for revision in revisions:
-        stamp = int(datetime.fromisoformat(revision['timestamp'].replace('Z', '+00:00')).timestamp())
-        require(episode['air_utc'] <= stamp <= cutoff, 'revision is outside the episode evidence window')
-        revision_id = revision['revid']
-        require(type(revision_id) is int and revision_id > 0, 'invalid revision ID')
-        url = 'https://en.wikipedia.org/w/index.php?title=' + quote(episode['article'], safe='') + '&oldid=' + str(revision_id) + '&action=raw'
-        raw = gl.nondet.web.get(url, headers={'User-Agent': 'Mozilla/5.0 PlotArmor/1.0 (episode prediction research)'})
-        require(raw.status == 200, 'frozen revision unavailable; wait for the evidence deadline')
-        matched = episode_row(raw.body.decode('utf8'), episode)
-        if matched and matched['summary']:
-            summary = matched['summary']
-            return {'revision': revision_id, 'revision_utc': stamp, 'url': url,
-                    'digest': summary_digest(summary), 'summary': summary, 'cursor': cursor,
-                    'live_title': matched['title'], 'live_air_utc': matched['air_utc']}
-    return {'revision': 0, 'revision_utc': 0, 'url': '', 'digest': '', 'summary': '',
-            'live_title': '', 'live_air_utc': 0,
-            'cursor': data.get('continue', {}).get('rvcontinue', cursor),
-            'has_more': 'rvcontinue' in data.get('continue', {})}
+    require(len(revisions) == 1 and revisions[0].get('revid') == revision,
+            'pinned Wikipedia revision mismatch')
+    row = revisions[0]
+    stamp = int(datetime.fromisoformat(row['timestamp'].replace('Z', '+00:00')).timestamp())
+    content = row.get('slots', {}).get('main', {}).get('*')
+    require(type(content) is str and bool(content), 'pinned Wikipedia content missing')
+    url = ('https://en.wikipedia.org/w/index.php?title=' + quote(article, safe='')
+           + '&oldid=' + str(revision) + '&action=raw')
+    return {'article': article, 'revision': revision, 'revision_utc': stamp, 'url': url,
+            'text': content, 'digest': hashlib.sha256(content.encode('utf8')).hexdigest()}
 
 
-def fetch_evidence(episode, record, cutoff):
-    return select_revision(episode, record.get('cursor', ''), cutoff)
+def fetch_evidence(episode, revision, cutoff):
+    source = fetch_pinned_revision(episode['article'], revision)
+    require(episode['air_utc'] < source['revision_utc'] <= cutoff,
+            'revision must be after the air date and within the evidence window')
+    matched = episode_row(source['text'], episode)
+    summary = matched['summary'] if matched else ''
+    return {'revision': revision, 'revision_utc': source['revision_utc'], 'url': source['url'],
+            'digest': summary_digest(summary), 'source_digest': source['digest'], 'summary': summary,
+            'live_title': matched['title'] if matched else '', 'live_air_utc': matched['air_utc'] if matched else 0}
 
 
 def parse_answer(value):
@@ -208,12 +222,13 @@ class TheoryResolver(gl.Contract):
         self.board = Address(board)
 
     @gl.public.write
-    def resolve_episode(self, theory_id: str) -> None:
+    def resolve_episode(self, theory_id: str, revision: int) -> None:
         theory = json.loads(gl.get_contract_at(self.board).view().get_theory(theory_id))
         require(theory.get('status') == 'ACTIVE' and theory.get('accepted'), 'finalized active theory required')
         historical = bool(theory['spec']['historical_replay'])
         if historical:
             require(str(gl.message.sender_address).lower() == theory['creator'], 'owner-only historical resolution')
+        require(revision > 0, 'supply a post-air Wikipedia revision ID')
         record = json.loads(self.records.get(theory_id, '{}'))
         if not record:
             record = {'id': theory_id, 'spec_hash': theory['spec_hash'], 'status': 'ACTIVE', 'index': 0,
@@ -229,34 +244,37 @@ class TheoryResolver(gl.Contract):
             episode = episodes[index]
             if not historical:
                 require(stamp >= episode['air_utc'], 'wait until the frozen air date')
-            episode_record = record.get('episode_pending', {}) if record.get('status') == 'WAITING' else {}
             deadline = episode['air_utc'] + 7 * 86400
             cutoff = min(stamp, deadline)
 
             def analyze():
-                return judge_evidence(fetch_evidence(episode, episode_record, cutoff), theory['spec'], episode)
+                try:
+                    return judge_evidence(fetch_evidence(episode, revision, cutoff), theory['spec'], episode)
+                except FetchUnavailable as error:
+                    return {'fetch_unavailable': str(error)}
 
             def validate(result_value):
                 if not isinstance(result_value, gl.vm.Return):
                     return False
                 try:
                     candidate = result_value.calldata
-                    evidence = fetch_evidence(episode, episode_record, cutoff)
+                    evidence = fetch_evidence(episode, revision, cutoff)
                     if any(candidate.get(key) != value for key, value in evidence.items() if key != 'summary'):
                         return False
                     own = judge_evidence(evidence, theory['spec'], episode)
                     if not evidence['summary']:
                         return candidate == own
                     return evidence_agreement(candidate, own, evidence['summary'])
-                except Exception:
+                except FetchUnavailable:
+                    return 'fetch_unavailable' in result_value.calldata
+                except Exception as error:
+                    print('Theory episode verification failed:', str(error)[:180])
                     return False
 
             result = gl.vm.run_nondet_unsafe(analyze, validate)
+            require('fetch_unavailable' not in result, result.get('fetch_unavailable', ''))
             terminal = result['verdict']
-            if terminal == 'WAITING' and stamp >= deadline and not result.get('has_more'):
-                terminal = 'VOID'
-                result = {'verdict': 'VOID', 'reason': 'No matching non-empty summary was published by the episode deadline.'}
-            elif terminal == 'NOT_ADDRESSED' and index + 1 >= len(episodes):
+            if terminal == 'NOT_ADDRESSED' and index + 1 >= len(episodes):
                 terminal = 'VOID'
                 result['reason'] = 'Expiry season passed with no decisive episode; all stakes refund.'
                 result['terminal'] = 'VOID'
@@ -269,9 +287,9 @@ class TheoryResolver(gl.Contract):
         record['pending_index'] = index
         record['pending_episode'] = episodes[index] if index < len(episodes) else None
         if terminal == 'WAITING':
-            record['episode_pending'] = {k: result.get(k, '') for k in ('revision', 'revision_utc', 'url', 'digest', 'cursor')}
+            record['episode_pending'] = {k: result.get(k, '') for k in ('revision', 'revision_utc', 'url', 'digest', 'source_digest')}
             record['episode_pending']['deadline'] = deadline
-            record['result']['reason'] = 'No usable summary yet; retry before the episode evidence deadline.'
+            record['result']['reason'] = 'This revision has no matching non-empty summary. A usable revision from the evidence window is still required.'
         else:
             record.pop('episode_pending', None)
         self.records[theory_id] = json.dumps(record, ensure_ascii=False)

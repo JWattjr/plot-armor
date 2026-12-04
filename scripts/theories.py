@@ -1,7 +1,7 @@
 """Resumable Fan Theories deployment and one-time StudioNet replay runner.
 
 Hashes are written before polling. A finalized failure locks its transaction label
-and its case, while independent cases continue once each.
+and its case. Nothing beyond the first Hound compile runs without majority agreement.
 """
 import base64
 import hashlib
@@ -45,7 +45,10 @@ SOURCES = {
     'TheoryPools': ('theory_pools.py', 'Deterministic BELIEVE/DOUBT pools, refunds, and verified native claims.'),
     'TheoristRecord': ('theorist_record.py', 'Deterministic called-it-first points from finalized results.'),
 }
-DEPLOYMENT_SET = 'prior-summary-gate-v1'
+DEPLOYMENT_SET = 'pinned-revisions-v1'
+PINS = json.loads((ROOT / 'deploy/theory-pins.json').read_text(encoding='utf8'))
+CASE_ORDER = ('hound-cleganebowl', 'jon-parentage', 'jon-night-king', 'vague-rejected',
+              'injection-ignored', 'expiry-void-refund')
 REPLAY_EVIDENCE = {
     (6, 8): ('got-s6-s8-first-725021162', 'the Waif arrives'),
     (6, 9): ('got-s6-s9-first-726106265', 'Jon beats Ramsay'),
@@ -53,18 +56,6 @@ REPLAY_EVIDENCE = {
     (8, 3): ('got-s8-s3-first-894640103', 'Arya ambushes him and kills him with a Valyrian steel dagger'),
     (8, 5): ('got-s8-s5-first-896817653', 'Sandor sacrifices himself to kill the Mountain'),
 }
-SUPPLEMENTAL_LIVE_CASE = {
-    'id': 'abbott-parents', 'label': 'Live theory', 'cardTitle': 'Jacob’s holiday visitors',
-    'theory': 'Jacob’s parents volunteer at Abbott Elementary during S6E8, “Parents.”',
-    'show': 'Abbott Elementary', 'sourceArticle': 'Abbott Elementary season 6', 'expirySeason': 6,
-    'episodeTitle': 'Parents', 'expectedEpisode': 8, 'expectedAirDate': '2026-12-09',
-    'expectedFrozenRange': {'start': 8, 'end': 9}, 'preAirFixture': 'abbott-s6-1389510312',
-    'airDate': '2026-12-09', 'settlesAfter': '2026-12-09', 'summaryDeadline': '2026-12-16',
-    'officialSchedule': 'https://www.detpress.com/abc/shows/abbott-elementary/episodes/',
-    'status': 'NOT_RUN',
-}
-
-
 def receipt_stem(label):
     return 'theories-' + DEPLOYMENT_SET + '-' + re.sub(r'[^a-zA-Z0-9_.-]+', '-', label)
 
@@ -102,6 +93,32 @@ def case_transaction_labels(p, case_id):
             if any(label == prefix or label.startswith(prefix) for prefix in prefixes)}
 
 
+def receipt_diagnostics(receipt):
+    consensus = receipt.get('consensus_data') or {}
+    history = (receipt.get('consensus_history') or {}).get('consensus_results') or []
+    def participants(records):
+        return [{
+            'address': (row.get('node_config') or {}).get('address'),
+            'vote': row.get('vote'), 'execution': row.get('execution_result'),
+            'stdout': (row.get('genvm_result') or {}).get('stdout'),
+            'stderr': (row.get('genvm_result') or {}).get('stderr'),
+            'error': (row.get('genvm_result') or {}).get('error_description'),
+        } for row in records]
+    return {
+        'status': receipt.get('status'),
+        'result': receipt.get('result_name', receipt.get('resultName')),
+        'execution': receipt.get('txExecutionResultName'),
+        'reason': consensus.get('error'),
+        'votes': consensus.get('votes') or {},
+        'leader': participants(consensus.get('leader_receipt') or []),
+        'validators': participants(consensus.get('validators') or []),
+        'rounds': [{'round': row.get('consensus_round'),
+                    'leader': participants(row.get('leader_result') or []),
+                    'validators': participants(row.get('validator_results') or [])}
+                   for row in history],
+    }
+
+
 def mark_case_problem(p, item, error):
     case_id = item['id']
     reason = str(error)
@@ -132,14 +149,13 @@ def mark_case_problem(p, item, error):
                 failure_details['leaderError'] = leader_result
             else:
                 reason = ('Transaction ' + label + ' ended with ' + str(receipt.get('status')) + ' / '
-                          + str(result) + '; the write was not retried.')
+                          + str(result) + '. ' + str(consensus.get('error') or reason))
             failure_details.update({'execution': execution, 'result': result,
-                                    'receiptFile': receipt_file})
+                                    'receiptFile': receipt_file, 'diagnostics': receipt_diagnostics(receipt)})
             p['failedTransactions'][label].update(failure_details)
     pending = [label for label in transactions
                if p.get('transactionStates', {}).get(label) == 'SUBMITTED' and label not in failed]
-    waiting_for_summary = 'Evidence is unavailable.' in reason
-    status = 'PENDING' if pending or waiting_for_summary else 'FAILED'
+    status = 'PENDING' if pending else 'FAILED'
     run = p.setdefault('caseRuns', {}).setdefault(case_id, {})
     run.update({'status': status, 'reason': reason, 'caseTransactions': transactions})
     if status == 'PENDING':
@@ -179,8 +195,8 @@ def verify_frozen_schedule(item, spec):
         from urllib.parse import quote
         fixture_root = ROOT / 'tests/fixtures'
         meta = json.loads((fixture_root / (fixture + '.json')).read_text(encoding='utf8'))
-        raw_text = (fixture_root / (fixture + '.wiki')).read_text(encoding='utf8')[:65000]
-        expected_digest = hashlib.sha256(raw_text.encode('utf8')).hexdigest()
+        raw_text = (fixture_root / (fixture + '.wiki')).read_bytes()
+        expected_digest = hashlib.sha256(raw_text).hexdigest()
         if (spec.get('article') != meta.get('title')
                 or int(spec.get('source_revision', 0)) != int(meta.get('revision', 0))
                 or spec.get('source_digest') != expected_digest):
@@ -211,17 +227,21 @@ def pinned_episode_evidence(episode):
     summary = parser['extract_summary'](raw_text, episode)
     revision_utc = int(datetime.fromisoformat(info['revisionUtc']).timestamp())
     if (info['title'] != episode['article'] or info['episode'] != episode['episode']
-            or not episode['air_utc'] <= revision_utc <= episode['air_utc'] + 7 * 86400
+            or not episode['air_utc'] < revision_utc <= episode['air_utc'] + 7 * 86400
             or required_text.casefold() not in summary.casefold()):
         raise RuntimeError('Pinned evidence does not support the intended replay: ' + fixture)
-    return {'revision': info['revision'], 'digest': parser['summary_digest'](summary), 'summary': summary}
+    return {'revision': info['revision'], 'digest': parser['summary_digest'](summary), 'summary': summary,
+            'source_digest': hashlib.sha256(raw_text.encode('utf8')).hexdigest()}
 
 
 def verify_replay_inputs(item, spec):
     rows = {(row['season'], row['episode']): row for row in spec['episodes']}
     for result in item.get('expected', []):
         if 'season' in result:
-            pinned_episode_evidence(rows[result['season'], result['episode']])
+            evidence = pinned_episode_evidence(rows[result['season'], result['episode']])
+            pin_key = f"{result['season']}:{result['episode']}"
+            if PINS[item['id']]['postAirRevisions'].get(pin_key) != evidence['revision']:
+                raise RuntimeError('Configured post-air pin does not match the fixture: ' + pin_key)
 
 
 def prepare_redeployment(p):
@@ -232,7 +252,7 @@ def prepare_redeployment(p):
     old = {
         'set': p.get('deploymentSet', 'parser-failed-v0'),
         'status': 'SUPERSEDED',
-        'reason': 'The named-article canary reached validators, who rejected a leader answer that treated an empty future summary as grounds for rejection. The successor separates wording review and prior evidence.',
+        'reason': 'The prior set made multiple Wikipedia requests during consensus. Validator fetch failures blocked historical proof.',
         'contracts': p.get('contracts', {}), 'transactions': p.get('transactions', {}),
         'receiptFiles': p.get('receiptFiles', {}), 'transactionStates': p.get('transactionStates', {}),
         'failedTransactions': p.get('failedTransactions', {}), 'caseRuns': p.get('caseRuns', {}),
@@ -261,9 +281,11 @@ def prepare_redeployment(p):
             item.pop(field, None)
     p.pop('compileBlockedReason', None)
     p['sourceCommit'] = None
-    p.setdefault('limitations', {})['theoryCompilation'] = 'Schedule-only compilation and post-air summary availability are implemented in the current source set; historical outcomes remain pending until finalized.'
-    p['limitations']['liveSettlement'] = 'Scrubs S2E10 is scheduled for 9 December 2026; it remains pending until a non-empty post-air summary is available, or VOID with refunds if none exists by 16 December 2026.'
-    p['limitations']['voidRefund'] = 'VOID/refund is test-only unless a real live theory reaches its air-date-plus-seven-day evidence deadline; no live VOID is manufactured.'
+    p.pop('canary', None)
+    p['requestBudget'] = {'compileHealthy': 1, 'resolveHealthy': 1, 'sameUrlAttemptsOnFailure': 3, 'onChainDelay': False}
+    p.setdefault('limitations', {})['theoryCompilation'] = 'Compilation and resolution use explicit Wikipedia revision pins. Historical outcomes require finalized matching state.'
+    p['limitations']['liveSettlement'] = 'Scrubs S2E10 is scheduled for 9 December 2026, with eligible summary revisions through 16 December. An empty pin leaves it pending.'
+    p['limitations']['voidRefund'] = 'A completed run of matching episodes with no decisive verdict can reach VOID and refund. An empty revision is insufficient to prove that no summary appeared by the deadline.'
     p['redeploymentPreparedAt'] = datetime.now(timezone.utc).isoformat()
     update_case_completion(p)
 
@@ -281,7 +303,7 @@ def write_tx(c, p, label, *, contract=None, method=None, args=None, value=0, cod
     hashes = p.setdefault('transactions', {})
     tx_client = c if signer_index == 0 else client(signer_index)
     if label not in hashes:
-        budget = fees(tx_client, heavy=heavy or code is not None or method in ('compile_theory', 'rehearse_theory', 'resolve_episode'))
+        budget = fees(tx_client, heavy=heavy or code is not None or method in ('compile_from_article', 'rehearse_from_article', 'resolve_episode'))
         sent = tx_client.deploy_contract(code, args=constructor_args or [], fees=budget) if code is not None else tx_client.write_contract(
             contract, method, args=args or [], value=value, fees=budget)
         tx_hash = sent.hex() if hasattr(sent, 'hex') else str(sent)
@@ -352,12 +374,12 @@ def record_balance(p, case_id, stage, role, wallet, pool_address, c, deposited=0
     return row
 
 
-def deploy(c, p, only_board=False):
+def deploy(c, p):
     print('Deploying missing Fan Theories contracts and checking current linked state.', flush=True)
     if not p.get('sourceCommit'):
         p['sourceCommit'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
         save(p)
-    for name in NAMES[:1] if only_board else NAMES:
+    for name in NAMES:
         spec = p.setdefault('contracts', {}).get(name, {})
         if spec.get('address') and re.fullmatch(r'0x[0-9a-fA-F]{40}', spec['address']):
             continue
@@ -377,8 +399,6 @@ def deploy(c, p, only_board=False):
         p['network'] = {'name': 'StudioNet', 'chainId': 61999, 'rpc': 'https://studio.genlayer.com/api'}
         save(p)
         print('DEPLOYED', name, deployed, p['transactions']['deploy-' + name], flush=True)
-    if only_board:
-        return
     # Constructor state reads are independent confirmation of each deployment.
     if not p.get('caseRuns'):
         assert read(c, address(p, 'TheoryBoard'), 'get_ids') == []
@@ -401,21 +421,20 @@ def returned_id(receipt, pattern):
     return value
 
 
-def compile_case(c, p, item, historical=True, wait_seconds=120):
+def compile_case(c, p, item, historical=True, wait_seconds=900):
     if item.get('theoryId'):
         result = read(c, address(p, 'TheoryBoard'), 'get_theory', [item['theoryId']])
         theory_id = item['theoryId']
     else:
         p.setdefault('caseRuns', {}).setdefault(item['id'], {'status': 'RUNNING', 'startedAt': datetime.now(timezone.utc).isoformat()})
         save(p)
+        pin = PINS[item['id']]
+        item['preAirFixture'] = pin['fixture']
+        args = [item['theory'], item['show'], int(item['expirySeason'])]
         if historical:
-            epoch = int(datetime.fromisoformat(item['asOfUtc'].replace('Z', '+00:00')).timestamp())
-            fixture = ROOT / 'tests/fixtures' / (item['preAirFixture'] + '.json')
-            article = json.loads(fixture.read_text(encoding='utf8'))['title']
-            method, args = 'rehearse_from_article', [item['theory'], item['show'], int(item['expirySeason']), epoch, article]
-        else:
-            article = item.get('sourceArticle', 'Scrubs (2026 TV series)')
-            method, args = 'compile_from_article', [item['theory'], item['show'], int(item['expirySeason']), article]
+            args.append(int(datetime.fromisoformat(item['asOfUtc']).timestamp()))
+        args.extend([pin['article'], pin['preAirRevision']])
+        method = 'rehearse_from_article' if historical else 'compile_from_article'
         receipt = write_tx(c, p, 'compile-' + item['id'], contract=address(p, 'TheoryBoard'),
                            method=method, args=args, heavy=True, wait_seconds=wait_seconds)
         theory_id = returned_id(receipt, r'theory-\d+')
@@ -425,6 +444,11 @@ def compile_case(c, p, item, historical=True, wait_seconds=120):
         raise RuntimeError('Compilation state differs from expected ' + expected_status + ' for ' + item['id'])
     if result.get('text') != item['theory']:
         raise RuntimeError('Finalized theory input differs from the scripted case: ' + item['id'])
+    pin = PINS[item['id']]
+    source_pin = result.get('source_pin', {})
+    if (source_pin.get('article'), source_pin.get('revision'), source_pin.get('digest')) != (
+            pin['article'], pin['preAirRevision'], pin['sha256']):
+        raise RuntimeError('Finalized compile does not match the configured revision and full digest.')
     if expected_status == 'ACTIVE':
         verify_frozen_schedule(item, result['spec'])
         expected = [row for row in item.get('expected', []) if 'season' in row]
@@ -563,17 +587,15 @@ def resolve(c, p, item, stop_after=None):
                 time.sleep(min(30, max(1, closes - time.time())))
         attempt = int(record.get('attempt', 0)) + 1
         name = 'resolve-' + item['id'] + '-s' + str(episode['season']) + 'e' + str(episode['episode']) + '-a' + str(attempt)
-        write_tx(c, p, name, contract=result_address, method='resolve_episode', args=[theory_id], heavy=True)
+        evidence = pinned_episode_evidence(episode)
+        pin_key = f"{episode['season']}:{episode['episode']}"
+        revision = PINS[item['id']]['postAirRevisions'][pin_key]
+        if revision != evidence['revision']:
+            raise RuntimeError('Configured post-air pin differs from verified fixture.')
+        write_tx(c, p, name, contract=result_address, method='resolve_episode', args=[theory_id, revision], heavy=True)
         record = read(c, result_address, 'get_resolution', [theory_id])
         if record.get('status') == 'WAITING':
-            pending = record.get('episode_pending', {})
-            previous_cursor = p['caseRuns'][item['id']].get('evidenceCursor')
-            if pending.get('cursor') and pending['cursor'] != previous_cursor:
-                p['caseRuns'][item['id']]['evidenceCursor'] = pending['cursor']
-                save(p)
-                continue
-            raise RuntimeError('Evidence is unavailable. Saved the finalized WAITING state; do not force a verdict. Resume after the source is reachable or report the case.')
-        p['caseRuns'][item['id']].pop('evidenceCursor', None)
+            raise RuntimeError('The pinned episode evidence finalized as WAITING without an eligible summary.')
         timeline = record.get('timeline', [])
         if timeline:
             position = len(timeline) - 1
@@ -583,6 +605,7 @@ def resolve(c, p, item, stop_after=None):
                 evidence = pinned_episode_evidence(episode)
                 judged = timeline[-1]
                 if (judged.get('revision') != evidence['revision'] or judged.get('digest') != evidence['digest']
+                        or judged.get('source_digest') != evidence['source_digest']
                         or not judged.get('quote') or judged['quote'] not in evidence['summary']):
                     raise RuntimeError('Finalized evidence differs from the independently pinned replay for ' + item['id'])
         item['timeline'] = timeline
@@ -666,95 +689,104 @@ def settle_claims(c, p, item, record):
             raise RuntimeError('Exact native pool balance decrease does not match the verified credit.')
         case_run.setdefault('claims', {})[plan['role']] = claim
         save(p)
-    record_tx = 'record-' + item['id']
-    record_address = address(p, 'TheoristRecord')
-    if item['id'] == 'jon-parentage' and 'pointsBeforeRecord' not in case_run:
+    case_run['status'] = 'COMPLETE'
+    save(p)
+    return pool
+
+
+def verify_earliest_believer(c, p, jon):
+    check = p['verificationCases'][0]
+    case_run = p['caseRuns'].get(jon['id'], {})
+    if check['status'] in ('COMPLETE', 'FAILED') or case_run.get('status') != 'COMPLETE':
+        return
+    contract = address(p, 'TheoristRecord')
+    label = 'record-' + jon['id']
+    if 'pointsBeforeRecord' not in case_run:
         case_run['pointsBeforeRecord'] = {
-            role: read(c, record_address, 'get_record', [account_for(role).address])['points']
+            role: read(c, contract, 'get_record', [account_for(role).address])['points']
             for role in ('primary', 'late')
         }
         save(p)
-    write_tx(c, p, record_tx, contract=record_address, method='record_finalized', args=[theory_id])
-    leaderboard = read(c, record_address, 'leaderboard')
-    if item['id'] == 'jon-parentage':
+    try:
+        write_tx(c, p, label, contract=contract, method='record_finalized', args=[jon['theoryId']])
+        leaderboard = read(c, contract, 'leaderboard')
         primary, late = (account_for(role).address.lower() for role in ('primary', 'late'))
         points = {row['wallet'].lower(): int(row['points']) for row in leaderboard}
         earlier = points[primary] - int(case_run['pointsBeforeRecord']['primary'])
         later = points[late] - int(case_run['pointsBeforeRecord']['late'])
         if earlier <= later or later < 100:
-            raise RuntimeError('This finalized replay did not award more points to the earlier correct believer.')
-        check = p['verificationCases'][0]
+            raise RuntimeError('Earlier correct believer did not earn more points.')
         check.update({'status': 'COMPLETE', 'earlierWallet': primary, 'laterWallet': late,
-                      'earlierPoints': earlier, 'laterPoints': later, 'receipt': p['transactions'][record_tx]})
-        check.pop('reason', None)
-        check.pop('blockedBy', None)
-        check['proofLinks'] = [{'label': record_tx, 'hash': check['receipt']}]
-    p['leaderboard'] = leaderboard
-    case_run.update({'status': 'COMPLETE', 'leaderboard': leaderboard})
+                      'earlierPoints': earlier, 'laterPoints': later, 'receipt': p['transactions'][label],
+                      'proofLinks': [{'label': label, 'hash': p['transactions'][label]}]})
+        p['leaderboard'] = leaderboard
+    except Exception as error:
+        check.update({'status': 'PENDING' if p['transactionStates'].get(label) == 'SUBMITTED' else 'FAILED',
+                      'reason': str(error), 'receipt': p['transactions'].get(label)})
     save(p)
-    return pool
+
+
+def run_canary(c, p):
+    item = next(item for item in p['cases'] if item['id'] == CASE_ORDER[0])
+    label = 'compile-' + item['id']
+    gate = p.setdefault('canary', {})
+    if gate.get('status') == 'FAILED':
+        return False
+    if gate.get('status') == 'PASS':
+        return True
+    try:
+        compile_case(c, p, item)
+        path = ROOT / p['receiptFiles'][label]
+        receipt = json.loads(path.read_text(encoding='utf8'))
+        if (not status_final(receipt) or not successful(receipt)
+                or receipt.get('result_name') != 'MAJORITY_AGREE'):
+            raise RuntimeError('Hound compile lacks finalized majority agreement.')
+        gate.update({'status': 'PASS', 'hash': p['transactions'][label],
+                     'diagnostics': receipt_diagnostics(receipt)})
+    except Exception as error:
+        state = mark_case_problem(p, item, error)
+        gate.update({'status': state, 'hash': p['transactions'].get(label), 'reason': str(error)})
+        receipt_file = p.get('receiptFiles', {}).get(label)
+        if receipt_file:
+            gate['diagnostics'] = receipt_diagnostics(json.loads((ROOT / receipt_file).read_text(encoding='utf8')))
+    update_case_completion(p)
+    print('HOUND_CANARY', json.dumps(gate, ensure_ascii=False), flush=True)
+    return gate['status'] == 'PASS'
 
 
 def replay_cases(c, p):
-    compiled_cases = []
-    for item in p.get('cases', []):
-        prior_status = p.get('caseRuns', {}).get(item['id'], {}).get('status')
-        if prior_status == 'FAILED' or item.get('status') == 'FAILED':
-            print('CASE_SKIPPED_FAILED', item['id'], 'saved failure is not retried', flush=True)
-            continue
-        if prior_status == 'COMPLETE':
-            print('CASE_SKIPPED_COMPLETE', item['id'], flush=True)
+    cases = {item['id']: item for item in p['cases']}
+    for case_id in CASE_ORDER:
+        item = cases[case_id]
+        state = p['caseRuns'].get(case_id, {}).get('status')
+        if state in ('FAILED', 'COMPLETE'):
             continue
         try:
-            result = compile_case(c, p, item, historical=True)
-            expected_status = item.get('expectedStatus', 'ACTIVE')
-            if result.get('status') != expected_status:
-                raise RuntimeError('Historical theory did not compile as expected ' + expected_status + ': ' + item['id'])
-            if expected_status == 'REJECTED' or not item.get('stakePlan'):
-                p.setdefault('caseRuns', {}).setdefault(item['id'], {}).update({
-                    'status': 'COMPLETE', 'theoryId': item.get('theoryId'),
-                    'terminal': 'COMPILE_ONLY' if expected_status == 'ACTIVE' else 'REJECTED'})
+            result = compile_case(c, p, item)
+            if not item.get('stakePlan'):
+                p['caseRuns'][case_id].update({
+                    'status': 'COMPLETE', 'theoryId': item['theoryId'],
+                    'terminal': 'COMPILE_ONLY' if result['accepted'] else 'REJECTED'})
                 save(p)
-                item['status'] = expected_status
+                continue
+            if case_id == 'jon-parentage':
+                stake(c, p, item, item['stakePlan'][0])
+                resolve(c, p, item, stop_after=1)
+                stake(c, p, item, item['stakePlan'][1])
             else:
-                compiled_cases.append(item)
+                for plan in item['stakePlan']:
+                    stake(c, p, item, plan)
+            settle_claims(c, p, item, resolve(c, p, item))
         except Exception as error:
-            mark_case_problem(p, item, error)
-
-    # Start the replay voting windows before waiting on any one of them.
-    for item in compiled_cases:
-        if p.get('caseRuns', {}).get(item['id'], {}).get('status') == 'PENDING':
-            continue
-        try:
-            for plan in item.get('stakePlan', []):
-                if item['id'] == 'jon-parentage' and int(plan['episode']) != 8:
-                    continue
-                stake(c, p, item, plan)
-        except Exception as error:
-            mark_case_problem(p, item, error)
-
-    jon = next((item for item in compiled_cases if item['id'] == 'jon-parentage'), None)
-    if jon and p['caseRuns'][jon['id']]['status'] not in ('FAILED', 'PENDING'):
-        try:
-            record = resolve(c, p, jon, stop_after=1)
-            if record.get('status') not in ('CONFIRMED', 'DEBUNKED', 'VOID'):
-                next_plan = next(plan for plan in jon['stakePlan'] if int(plan['episode']) == 9)
-                stake(c, p, jon, next_plan)
-        except Exception as error:
-            mark_case_problem(p, jon, error)
-
-    for item in sorted(compiled_cases, key=lambda case: case['id'] == 'jon-parentage'):
-        if p.get('caseRuns', {}).get(item['id'], {}).get('status') in ('FAILED', 'PENDING'):
-            continue
-        try:
-            record = resolve(c, p, item)
-            settle_claims(c, p, item, record)
-        except Exception as error:
-            mark_case_problem(p, item, error)
+            if mark_case_problem(p, item, error) == 'PENDING':
+                update_case_completion(p)
+                return False
+    verify_earliest_believer(c, p, cases['jon-parentage'])
     p['casesRunAt'] = datetime.now(timezone.utc).isoformat()
-    p['depositsUsedWei'] = str(sum(int(row['amountWei']) for row in p.get('deposits', {}).values() if row.get('status') == 'FINALIZED_SUCCESS'))
-    save(p)
+    p['depositsUsedWei'] = str(sum(int(row['amountWei']) for row in p['deposits'].values()
+                                  if row.get('status') == 'FINALIZED_SUCCESS'))
     update_case_completion(p)
+    return p['verificationCases'][0]['status'] != 'PENDING'
 
 
 def update_case_completion(p):
@@ -776,12 +808,12 @@ def update_case_completion(p):
     save(p)
 
 
-def compile_live(c, p, wait_seconds=120):
+def compile_live(c, p, wait_seconds=900):
     live = p.get('liveCases', [])
     if len(live) not in (1, 2):
         raise RuntimeError('Configure one or two official-schedule live theory cases.')
-    for item in live:
-        if p.get('caseRuns', {}).get(item['id'], {}).get('status') == 'FAILED':
+    for item in sorted(live, key=lambda case: case['id'] == 'abbott-parents'):
+        if p.get('caseRuns', {}).get(item['id'], {}).get('status') in ('FAILED', 'COMPLETE'):
             print('CASE_SKIPPED_FAILED', item['id'], 'saved failure is not retried', flush=True)
             continue
         try:
@@ -819,13 +851,11 @@ def preflight(c, p):
 
 def main():
     stage = sys.argv[1] if len(sys.argv) > 1 else 'all'
-    if stage not in ('preflight', 'canary', 'deploy', 'cases', 'live', 'supplemental-live', 'all'):
-        raise SystemExit('Usage: python scripts/theories.py [preflight|canary|deploy|cases|live|supplemental-live|all]')
+    if stage not in ('preflight', 'all'):
+        raise SystemExit('Usage: python scripts/theories.py [preflight|all]')
     if not os.environ.get('PLOT_ARMOR_THEORY_PRIMARY_PRIVATE_KEY') or not os.environ.get('PLOT_ARMOR_THEORY_LATE_PRIVATE_KEY'):
         raise SystemExit('Set both dedicated signer keys in ignored .env. Key values are never printed.')
     p = load_proof()
-    if stage in ('canary', 'deploy', 'all'):
-        prepare_redeployment(p)
     primary, late = account_for('primary'), account_for('late')
     if primary.address.lower() == late.address.lower():
         raise SystemExit('Primary and late leaderboard accounts must be different signers.')
@@ -833,28 +863,13 @@ def main():
     if stage == 'preflight':
         preflight(c, p)
         return
-    if stage == 'canary':
-        deploy(c, p, only_board=True)
-        compile_live(c, p, wait_seconds=900)
-        return
-    if stage == 'supplemental-live':
-        for name in NAMES:
-            address(p, name)
-        if not any(item['id'] == SUPPLEMENTAL_LIVE_CASE['id'] for item in p['liveCases']):
-            p['liveCases'].append(dict(SUPPLEMENTAL_LIVE_CASE))
-            update_case_completion(p)
-        compile_live(c, p)
-        return
-    if stage in ('deploy', 'all'):
-        deploy(c, p)
-    if stage in ('live', 'all'):
-        for name in NAMES:
-            address(p, name)
-        compile_live(c, p)
-    if stage in ('cases', 'all'):
-        for name in NAMES:
-            address(p, name)
-        replay_cases(c, p)
+    prepare_redeployment(p)
+    deploy(c, p)
+    if not run_canary(c, p):
+        raise SystemExit('Hound canary did not pass. No further cases or deposits were attempted.')
+    if not replay_cases(c, p):
+        raise SystemExit('Saved a pending transaction. Use the same command to resume its hash.')
+    compile_live(c, p)
     print('DONE', stage, 'depositsUsedWei=' + str(p.get('depositsUsedWei', '0')),
           'depositCapWei=' + str(p.get('depositCapWei', '1000')), flush=True)
 
