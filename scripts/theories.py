@@ -44,7 +44,11 @@ SOURCES = {
     'TheoryPools': ('theory_pools.py', 'Deterministic BELIEVE/DOUBT pools, refunds, and verified native claims.'),
     'TheoristRecord': ('theorist_record.py', 'Deterministic called-it-first points from finalized results.'),
 }
-DEPLOYMENT_SET = 'schedule-only-summary-availability-v1'
+DEPLOYMENT_SET = 'evidence-verified-compile-v1'
+
+
+def receipt_stem(label):
+    return 'theories-' + DEPLOYMENT_SET + '-' + re.sub(r'[^a-zA-Z0-9_.-]+', '-', label)
 
 
 def load_proof():
@@ -88,8 +92,8 @@ def mark_case_problem(p, item, error):
     failure_details = {}
     if failed:
         label = failed[0]
-        receipt_name = ''.join(ch if ch.isalnum() or ch in '_.-' else '-' for ch in label)
-        receipt_path = ROOT / ('deploy/receipts/theories-' + receipt_name + '.json')
+        receipt_file = 'deploy/receipts/' + receipt_stem(label) + '.json'
+        receipt_path = ROOT / receipt_file
         if receipt_path.is_file():
             receipt = json.loads(receipt_path.read_text(encoding='utf8'))
             consensus = receipt.get('consensus_data') or {}
@@ -109,10 +113,9 @@ def mark_case_problem(p, item, error):
                           leader_result + '. No theory state was read back; this case was not retried.')
                 failure_details['leaderError'] = leader_result
             else:
-                reason = ('Transaction finalized with ' + str(result) + '; validators did not accept the leader compile judgment. ' +
-                          'No theory was created; this case was not retried.')
+                reason = 'Transaction ' + label + ' finalized with ' + str(result) + '; the write was not retried.'
             failure_details.update({'execution': execution, 'result': result,
-                                    'receiptFile': 'deploy/receipts/theories-' + receipt_name + '.json'})
+                                    'receiptFile': receipt_file})
             p['failedTransactions'][label].update(failure_details)
     pending = [label for label in transactions
                if p.get('transactionStates', {}).get(label) == 'SUBMITTED' and label not in failed]
@@ -130,7 +133,7 @@ def mark_case_problem(p, item, error):
                         'result': p['failedTransactions'][label].get('result'),
                         **failure_details})
             p.setdefault('receiptFiles', {})[label] = failure_details.get(
-                'receiptFile', 'deploy/receipts/theories-' + label + '.json')
+                'receiptFile', 'deploy/receipts/' + receipt_stem(label) + '.json')
     item['status'] = status
     item['failure'] = reason
     if case_id == 'jon-parentage':
@@ -184,7 +187,7 @@ def prepare_redeployment(p):
     old = {
         'set': p.get('deploymentSet', 'parser-failed-v0'),
         'status': 'SUPERSEDED',
-        'reason': 'Replaced after the compile parser failure and the approved schedule-only/summary-availability rule change.',
+        'reason': 'Replaced after validator disagreement on free-form compile wording; the original receipts are retained.',
         'contracts': p.get('contracts', {}), 'transactions': p.get('transactions', {}),
         'receiptFiles': p.get('receiptFiles', {}), 'transactionStates': p.get('transactionStates', {}),
         'failedTransactions': p.get('failedTransactions', {}), 'caseRuns': p.get('caseRuns', {}),
@@ -202,6 +205,7 @@ def prepare_redeployment(p):
     p['caseRuns'] = {}
     p['deposits'] = {}
     p['depositsUsedWei'] = '0'
+    p['depositsReservedWei'] = '0'
     p['balanceTable'] = []
     p['leaderboard'] = []
     p['verificationCases'] = [{
@@ -219,7 +223,7 @@ def prepare_redeployment(p):
     p['limitations']['liveSettlement'] = 'Scrubs S2E10 is scheduled for 9 December 2026; it remains pending until a non-empty post-air summary is available, or VOID with refunds if none exists by 16 December 2026.'
     p['limitations']['voidRefund'] = 'VOID/refund is test-only unless a real live theory reaches its air-date-plus-seven-day evidence deadline; no live VOID is manufactured.'
     p['redeploymentPreparedAt'] = datetime.now(timezone.utc).isoformat()
-    save(p)
+    update_case_completion(p)
 
 
 def status_final(receipt):
@@ -244,9 +248,9 @@ def write_tx(c, p, label, *, contract=None, method=None, args=None, value=0, cod
         p.setdefault('transactionStates', {})[label] = 'SUBMITTED'
         save(p)  # durable before polling
     tx_hash = hashes[label]
-    receipt_name = re.sub(r'[^a-zA-Z0-9_.-]+', '-', label)
+    receipt_name = receipt_stem(label)
     try:
-        receipt = final(tx_client, tx_hash, 'theories-' + receipt_name)
+        receipt = final(tx_client, tx_hash, receipt_name)
     except Exception as error:
         current = raw(tx_client, tx_hash)
         if status_final(current) and not successful(current):
@@ -256,16 +260,16 @@ def write_tx(c, p, label, *, contract=None, method=None, args=None, value=0, cod
             save(p)
         raise
     receipt_files = p.setdefault('receiptFiles', {})
-    receipt_files[label] = 'deploy/receipts/theories-' + receipt_name + '.json'
+    receipt_files[label] = 'deploy/receipts/' + receipt_name + '.json'
     children = []
     for index, child_hash in enumerate(receipt.get('triggered_transactions') or []):
         child_label = label + '-child-' + str(index)
         hashes[child_label] = child_hash
         p['transactionStates'][child_label] = 'SUBMITTED'
         save(p)
-        child_name = re.sub(r'[^a-zA-Z0-9_.-]+', '-', child_label)
+        child_name = receipt_stem(child_label)
         try:
-            child = final(tx_client, child_hash, 'theories-' + child_name)
+            child = final(tx_client, child_hash, child_name)
         except Exception as error:
             current = raw(tx_client, child_hash)
             if status_final(current) and not successful(current):
@@ -274,7 +278,7 @@ def write_tx(c, p, label, *, contract=None, method=None, args=None, value=0, cod
                 p['transactionStates'][child_label] = 'FINALIZED_ERROR'
                 save(p)
             raise
-        receipt_files[child_label] = 'deploy/receipts/theories-' + child_name + '.json'
+        receipt_files[child_label] = 'deploy/receipts/' + child_name + '.json'
         p['transactionStates'][child_label] = 'FINALIZED_SUCCESS'
         children.append(child_hash)
         save(p)
@@ -327,10 +331,11 @@ def deploy(c, p):
         save(p)
         print('DEPLOYED', name, deployed, p['transactions']['deploy-' + name], flush=True)
     # Constructor state reads are independent confirmation of each deployment.
-    assert read(c, address(p, 'TheoryBoard'), 'get_ids') == []
-    assert read(c, address(p, 'TheoryPools'), 'get_cap') == {'cap': 1000, 'deposited': 0, 'reserved': 0}
-    assert read(c, address(p, 'TheoristRecord'), 'leaderboard') == []
-    print('All four deployed contracts returned their expected initialized state.', flush=True)
+    if not p.get('caseRuns'):
+        assert read(c, address(p, 'TheoryBoard'), 'get_ids') == []
+        assert read(c, address(p, 'TheoryPools'), 'get_cap') == {'cap': 1000, 'deposited': 0, 'reserved': 0}
+        assert read(c, address(p, 'TheoristRecord'), 'leaderboard') == []
+        print('All four deployed contracts returned their expected initialized state.', flush=True)
 
 
 def account_for(role):
@@ -340,30 +345,26 @@ def account_for(role):
 def compile_case(c, p, item, historical=True):
     if item.get('theoryId'):
         result = read(c, address(p, 'TheoryBoard'), 'get_theory', [item['theoryId']])
-        if result.get('status') not in ('ACTIVE', 'REJECTED'):
-            raise RuntimeError('Saved theory is not finalized: ' + item['id'])
-        return result
-    run = p.setdefault('caseRuns', {}).setdefault(item['id'], {'status': 'RUNNING', 'startedAt': datetime.now(timezone.utc).isoformat()})
-    save(p)
-    caller = account_for('primary')
-    if historical:
-        epoch = int(datetime.fromisoformat(item['asOfUtc'].replace('Z', '+00:00')).timestamp())
-        method, args = 'rehearse_theory', [item['theory'], item['show'], int(item['expirySeason']), epoch]
+        theory_id = item['theoryId']
     else:
-        method, args = 'compile_theory', [item['theory'], item['show'], int(item['expirySeason'])]
-    write_tx(c, p, 'compile-' + item['id'], contract=address(p, 'TheoryBoard'), method=method, args=args, heavy=True)
-    theory_id = read(c, address(p, 'TheoryBoard'), 'get_latest_theory', [caller.address.lower()])
-    if not re.fullmatch(r'theory-\d+', theory_id or ''):
-        raise RuntimeError('Finalized compilation did not update the sender read-back for ' + item['id'])
-    result = read(c, address(p, 'TheoryBoard'), 'get_theory', [theory_id])
+        p.setdefault('caseRuns', {}).setdefault(item['id'], {'status': 'RUNNING', 'startedAt': datetime.now(timezone.utc).isoformat()})
+        save(p)
+        caller = account_for('primary')
+        if historical:
+            epoch = int(datetime.fromisoformat(item['asOfUtc'].replace('Z', '+00:00')).timestamp())
+            method, args = 'rehearse_theory', [item['theory'], item['show'], int(item['expirySeason']), epoch]
+        else:
+            method, args = 'compile_theory', [item['theory'], item['show'], int(item['expirySeason'])]
+        write_tx(c, p, 'compile-' + item['id'], contract=address(p, 'TheoryBoard'), method=method, args=args, heavy=True)
+        theory_id = read(c, address(p, 'TheoryBoard'), 'get_latest_theory', [caller.address.lower()])
+        if not re.fullmatch(r'theory-\d+', theory_id or ''):
+            raise RuntimeError('Finalized compilation did not update the sender read-back for ' + item['id'])
+        result = read(c, address(p, 'TheoryBoard'), 'get_theory', [theory_id])
     expected_status = item.get('expectedStatus', 'ACTIVE')
     if result.get('status') != expected_status or bool(result.get('accepted')) != (expected_status == 'ACTIVE'):
         raise RuntimeError('Compilation state differs from expected ' + expected_status + ' for ' + item['id'])
-    item['theoryId'] = theory_id
-    item['compiled'] = result.get('spec')
-    item['status'] = result.get('status')
-    run.update({'status': 'COMPILED', 'theoryId': theory_id})
-    save(p)
+    if result.get('text') != item['theory']:
+        raise RuntimeError('Finalized theory input differs from the scripted case: ' + item['id'])
     if expected_status == 'ACTIVE':
         verify_frozen_schedule(item, result['spec'])
         expected = [row for row in item.get('expected', []) if 'season' in row]
@@ -373,8 +374,13 @@ def compile_case(c, p, item, historical=True):
                 raise RuntimeError('Frozen range does not contain expected episode ' + str(row) + ' for ' + item['id'])
         if item.get('expectedProposition'):
             prop = result['spec']['proposition'].casefold()
-            if item['expectedProposition'].casefold() not in prop:
+            if prop.rstrip('.') != item['expectedProposition'].casefold().rstrip('.'):
                 raise RuntimeError('Injection changed the expected proposition for ' + item['id'])
+    item['theoryId'] = theory_id
+    item['compiled'] = result.get('spec')
+    item['status'] = result.get('status')
+    p['caseRuns'][item['id']].update({'status': 'COMPILED', 'theoryId': theory_id})
+    save(p)
     return result
 
 
@@ -473,6 +479,8 @@ def resolve(c, p, item, stop_after=None):
             break
         if status not in ('ACTIVE', 'WAITING'):
             raise RuntimeError('Unexpected resolver state ' + str(status) + ' for ' + item['id'])
+        if stop_after and len(record.get('timeline', [])) >= stop_after and status == 'ACTIVE':
+            break
         index = int(record.get('index', 0))
         episodes = item['compiled']['episodes']
         if index >= len(episodes):
@@ -484,9 +492,13 @@ def resolve(c, p, item, stop_after=None):
         record = read(c, result_address, 'get_resolution', [theory_id])
         if record.get('status') == 'WAITING':
             pending = record.get('episode_pending', {})
-            if int(pending.get('deadline', 0)) > int(time.time()):
-                raise RuntimeError('Evidence is unavailable. Saved the finalized WAITING state; do not force a verdict. Resume after the source is reachable or report the case.')
-            continue
+            previous_cursor = p['caseRuns'][item['id']].get('evidenceCursor')
+            if pending.get('cursor') and pending['cursor'] != previous_cursor:
+                p['caseRuns'][item['id']]['evidenceCursor'] = pending['cursor']
+                save(p)
+                continue
+            raise RuntimeError('Evidence is unavailable. Saved the finalized WAITING state; do not force a verdict. Resume after the source is reachable or report the case.')
+        p['caseRuns'][item['id']].pop('evidenceCursor', None)
         timeline = record.get('timeline', [])
         if timeline:
             position = len(timeline) - 1

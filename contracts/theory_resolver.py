@@ -128,10 +128,11 @@ def summary_digest(summary):
     return hashlib.sha256(summary.encode()).hexdigest()
 
 
-def select_revision(episode, cursor):
+def select_revision(episode, cursor, cutoff):
     start = datetime.fromtimestamp(episode['air_utc'], tz=timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    end = datetime.fromtimestamp(cutoff, tz=timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     params = {'action': 'query', 'format': 'json', 'prop': 'revisions', 'titles': episode['article'],
-              'rvprop': 'ids|timestamp', 'rvdir': 'newer', 'rvstart': start, 'rvlimit': '5'}
+              'rvprop': 'ids|timestamp', 'rvdir': 'newer', 'rvstart': start, 'rvend': end, 'rvlimit': '10'}
     if cursor:
         params['rvcontinue'] = cursor
     response = gl.nondet.web.get('https://en.wikipedia.org/w/api.php?' + urlencode(params), headers={'User-Agent': 'Mozilla/5.0 PlotArmor/1.0 (episode prediction research)'})
@@ -143,35 +144,26 @@ def select_revision(episode, cursor):
     revisions = pages[0].get('revisions', [])
     for revision in revisions:
         stamp = int(datetime.fromisoformat(revision['timestamp'].replace('Z', '+00:00')).timestamp())
-        require(stamp >= episode['air_utc'], 'revision predates the frozen episode air date')
+        require(episode['air_utc'] <= stamp <= cutoff, 'revision is outside the episode evidence window')
         revision_id = revision['revid']
         require(type(revision_id) is int and revision_id > 0, 'invalid revision ID')
         url = 'https://en.wikipedia.org/w/index.php?title=' + quote(episode['article'], safe='') + '&oldid=' + str(revision_id) + '&action=raw'
         raw = gl.nondet.web.get(url, headers={'User-Agent': 'Mozilla/5.0 PlotArmor/1.0 (episode prediction research)'})
         require(raw.status == 200, 'frozen revision unavailable; wait for the evidence deadline')
         matched = episode_row(raw.body.decode('utf8'), episode)
-        if matched:
+        if matched and matched['summary']:
             summary = matched['summary']
             return {'revision': revision_id, 'revision_utc': stamp, 'url': url,
                     'digest': summary_digest(summary), 'summary': summary, 'cursor': cursor,
                     'live_title': matched['title'], 'live_air_utc': matched['air_utc']}
     return {'revision': 0, 'revision_utc': 0, 'url': '', 'digest': '', 'summary': '',
             'live_title': '', 'live_air_utc': 0,
-            'cursor': data.get('continue', {}).get('rvcontinue', cursor)}
+            'cursor': data.get('continue', {}).get('rvcontinue', cursor),
+            'has_more': 'rvcontinue' in data.get('continue', {})}
 
 
-def fetch_evidence(episode, record):
-    if not record.get('revision', 0):
-        return select_revision(episode, record.get('cursor', ''))
-    response = gl.nondet.web.get(record['url'], headers={'User-Agent': 'Mozilla/5.0 PlotArmor/1.0 (episode prediction research)'})
-    require(response.status == 200, 'frozen revision unavailable; wait for the evidence deadline')
-    matched = episode_row(response.body.decode('utf8'), episode)
-    if not matched:
-        return select_revision(episode, record.get('cursor', ''))
-    summary = matched['summary']
-    return {k: record[k] for k in ('revision', 'revision_utc', 'url', 'cursor')} | {
-        'summary': summary, 'digest': summary_digest(summary),
-        'live_title': matched['title'], 'live_air_utc': matched['air_utc']}
+def fetch_evidence(episode, record, cutoff):
+    return select_revision(episode, record.get('cursor', ''), cutoff)
 
 
 def parse_answer(value):
@@ -197,6 +189,14 @@ quote must be one verbatim, contiguous 8-400 character passage from the supplied
 def evidence_agreement(leader, own, summary):
     return (leader['digest'] == own['digest'] and leader['verdict'] == own['verdict']
             and leader['quote'] in summary and 8 <= len(leader['quote']) <= 400)
+
+
+def judge_evidence(evidence, spec, episode):
+    metadata = {key: value for key, value in evidence.items() if key != 'summary'}
+    if not evidence['summary']:
+        return {**metadata, 'verdict': 'WAITING'}
+    judged_episode = {**episode, 'title': evidence['live_title']}
+    return {**metadata, **judge(evidence['summary'], spec, judged_episode)}
 
 
 class TheoryResolver(gl.Contract):
@@ -228,47 +228,36 @@ class TheoryResolver(gl.Contract):
             if not historical:
                 require(stamp >= episode['air_utc'], 'wait until the frozen air date')
             episode_record = record.get('episode_pending', {}) if record.get('status') == 'WAITING' else {}
-            deadline = episode_record.get('deadline', stamp + 1800 if historical else episode['air_utc'] + 7 * 86400)
-            if stamp >= deadline:
-                terminal = 'VOID'
-                result = {'verdict': 'VOID', 'reason': 'Evidence remained unreachable through its deterministic episode deadline.'}
-            else:
-                def analyze():
-                    evidence = fetch_evidence(episode, episode_record)
-                    if not evidence['summary']:
-                        return {'verdict': 'WAITING', **{k: v for k, v in evidence.items() if k != 'summary'}}
-                    judged_episode = dict(episode)
-                    judged_episode['title'] = evidence['live_title']
-                    return {**{k: v for k, v in evidence.items() if k != 'summary'},
-                            **judge(evidence['summary'], theory['spec'], judged_episode)}
-                def validate(result_value):
-                    if not isinstance(result_value, gl.vm.Return):
-                        return False
+            deadline = episode['air_utc'] + 7 * 86400
+            cutoff = min(stamp, deadline)
+
+            def analyze():
+                return judge_evidence(fetch_evidence(episode, episode_record, cutoff), theory['spec'], episode)
+
+            def validate(result_value):
+                if not isinstance(result_value, gl.vm.Return):
+                    return False
+                try:
                     candidate = result_value.calldata
-                    if candidate.get('verdict') == 'WAITING':
-                        own_evidence = fetch_evidence(episode, episode_record)
-                        return (not own_evidence['summary'] and candidate['digest'] == own_evidence['digest']
-                                and candidate.get('live_air_utc', 0) == own_evidence.get('live_air_utc', 0))
-                    try:
-                        own_evidence = fetch_evidence(episode, episode_record)
-                        if not own_evidence['summary']:
-                            return False
-                        judged_episode = dict(episode)
-                        judged_episode['title'] = own_evidence['live_title']
-                        own = {k: v for k, v in own_evidence.items() if k != 'summary'} | judge(
-                            own_evidence['summary'], theory['spec'], judged_episode)
-                        return evidence_agreement(candidate, own, own_evidence['summary'])
-                    except Exception:
+                    evidence = fetch_evidence(episode, episode_record, cutoff)
+                    if any(candidate.get(key) != value for key, value in evidence.items() if key != 'summary'):
                         return False
-                result = gl.vm.run_nondet_unsafe(analyze, validate)
-                if result['verdict'] == 'WAITING':
-                    terminal = 'WAITING'
-                elif result['verdict'] == 'NOT_ADDRESSED' and index + 1 >= len(episodes):
-                    terminal = 'VOID'
-                    result['reason'] = 'Expiry season passed with no decisive episode; all stakes refund.'
-                    result['terminal'] = 'VOID'
-                else:
-                    terminal = result['verdict']
+                    own = judge_evidence(evidence, theory['spec'], episode)
+                    if not evidence['summary']:
+                        return candidate == own
+                    return evidence_agreement(candidate, own, evidence['summary'])
+                except Exception:
+                    return False
+
+            result = gl.vm.run_nondet_unsafe(analyze, validate)
+            terminal = result['verdict']
+            if terminal == 'WAITING' and stamp >= deadline and not result.get('has_more'):
+                terminal = 'VOID'
+                result = {'verdict': 'VOID', 'reason': 'No matching non-empty summary was published by the episode deadline.'}
+            elif terminal == 'NOT_ADDRESSED' and index + 1 >= len(episodes):
+                terminal = 'VOID'
+                result['reason'] = 'Expiry season passed with no decisive episode; all stakes refund.'
+                result['terminal'] = 'VOID'
         record['attempt'] += 1
         record['status'] = 'PENDING_FINALITY'
         record['terminal'] = terminal
