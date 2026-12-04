@@ -13,6 +13,7 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from genlayer_py.abi import calldata
 
 ROOT = Path(__file__).resolve().parent.parent
 ENV = ROOT / '.env'
@@ -44,7 +45,7 @@ SOURCES = {
     'TheoryPools': ('theory_pools.py', 'Deterministic BELIEVE/DOUBT pools, refunds, and verified native claims.'),
     'TheoristRecord': ('theorist_record.py', 'Deterministic called-it-first points from finalized results.'),
 }
-DEPLOYMENT_SET = 'pinned-validator-evidence-v1'
+DEPLOYMENT_SET = 'named-wikipedia-evidence-v1'
 REPLAY_EVIDENCE = {
     (6, 8): ('got-s6-s8-first-725021162', 'the Waif arrives'),
     (6, 9): ('got-s6-s9-first-726106265', 'Jon beats Ramsay'),
@@ -218,7 +219,7 @@ def prepare_redeployment(p):
     old = {
         'set': p.get('deploymentSet', 'parser-failed-v0'),
         'status': 'SUPERSEDED',
-        'reason': 'Replaced after validators disagreed during schedule validation. The successor verifies the named revision directly and requires a finalized Resolver outcome before Pools can settle.',
+        'reason': 'Replaced after incomplete StudioNet replays. The successor reads a named Wikipedia schedule without depending on the search endpoint.',
         'contracts': p.get('contracts', {}), 'transactions': p.get('transactions', {}),
         'receiptFiles': p.get('receiptFiles', {}), 'transactionStates': p.get('transactionStates', {}),
         'failedTransactions': p.get('failedTransactions', {}), 'caseRuns': p.get('caseRuns', {}),
@@ -258,7 +259,8 @@ def status_final(receipt):
     return receipt and receipt.get('status_name', receipt.get('statusName', receipt.get('status'))) in ('FINALIZED', 7, '7')
 
 
-def write_tx(c, p, label, *, contract=None, method=None, args=None, value=0, code=None, constructor_args=None, heavy=False, signer_index=0):
+def write_tx(c, p, label, *, contract=None, method=None, args=None, value=0, code=None,
+             constructor_args=None, heavy=False, signer_index=0, wait_seconds=1800):
     check_failure_lock(p, label)
     failures = p.setdefault('failedTransactions', {})
     if label in failures:
@@ -278,7 +280,7 @@ def write_tx(c, p, label, *, contract=None, method=None, args=None, value=0, cod
     tx_hash = hashes[label]
     receipt_name = receipt_stem(label)
     try:
-        receipt = final(tx_client, tx_hash, receipt_name)
+        receipt = final(tx_client, tx_hash, receipt_name, seconds=wait_seconds)
     except Exception as error:
         current = raw(tx_client, tx_hash)
         if status_final(current) and not successful(current):
@@ -297,7 +299,7 @@ def write_tx(c, p, label, *, contract=None, method=None, args=None, value=0, cod
         save(p)
         child_name = receipt_stem(child_label)
         try:
-            child = final(tx_client, child_hash, child_name)
+            child = final(tx_client, child_hash, child_name, seconds=wait_seconds)
         except Exception as error:
             current = raw(tx_client, child_hash)
             if status_final(current) and not successful(current):
@@ -333,12 +335,12 @@ def record_balance(p, case_id, stage, role, wallet, pool_address, c, deposited=0
     return row
 
 
-def deploy(c, p):
+def deploy(c, p, only_board=False):
     print('Deploying missing Fan Theories contracts and checking current linked state.', flush=True)
     if not p.get('sourceCommit'):
         p['sourceCommit'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
         save(p)
-    for name in NAMES:
+    for name in NAMES[:1] if only_board else NAMES:
         spec = p.setdefault('contracts', {}).get(name, {})
         if spec.get('address') and re.fullmatch(r'0x[0-9a-fA-F]{40}', spec['address']):
             continue
@@ -358,6 +360,8 @@ def deploy(c, p):
         p['network'] = {'name': 'StudioNet', 'chainId': 61999, 'rpc': 'https://studio.genlayer.com/api'}
         save(p)
         print('DEPLOYED', name, deployed, p['transactions']['deploy-' + name], flush=True)
+    if only_board:
+        return
     # Constructor state reads are independent confirmation of each deployment.
     if not p.get('caseRuns'):
         assert read(c, address(p, 'TheoryBoard'), 'get_ids') == []
@@ -370,6 +374,16 @@ def account_for(role):
     return signer(0 if role == 'primary' else 1)
 
 
+def returned_id(receipt, pattern):
+    consensus = receipt.get('consensus_data') or {}
+    leader = (consensus.get('leader_receipt') or [{}])[0]
+    result = base64.b64decode(leader.get('result', ''))
+    value = calldata.decode(result[1:]) if result[:1] == b'\x00' else None
+    if type(value) is not str or not re.fullmatch(pattern, value):
+        raise RuntimeError('Finalized receipt has no valid ' + pattern + ' return value.')
+    return value
+
+
 def compile_case(c, p, item, historical=True):
     if item.get('theoryId'):
         result = read(c, address(p, 'TheoryBoard'), 'get_theory', [item['theoryId']])
@@ -377,16 +391,17 @@ def compile_case(c, p, item, historical=True):
     else:
         p.setdefault('caseRuns', {}).setdefault(item['id'], {'status': 'RUNNING', 'startedAt': datetime.now(timezone.utc).isoformat()})
         save(p)
-        caller = account_for('primary')
         if historical:
             epoch = int(datetime.fromisoformat(item['asOfUtc'].replace('Z', '+00:00')).timestamp())
-            method, args = 'rehearse_theory', [item['theory'], item['show'], int(item['expirySeason']), epoch]
+            fixture = ROOT / 'tests/fixtures' / (item['preAirFixture'] + '.json')
+            article = json.loads(fixture.read_text(encoding='utf8'))['title']
+            method, args = 'rehearse_from_article', [item['theory'], item['show'], int(item['expirySeason']), epoch, article]
         else:
-            method, args = 'compile_theory', [item['theory'], item['show'], int(item['expirySeason'])]
-        write_tx(c, p, 'compile-' + item['id'], contract=address(p, 'TheoryBoard'), method=method, args=args, heavy=True)
-        theory_id = read(c, address(p, 'TheoryBoard'), 'get_latest_theory', [caller.address.lower()])
-        if not re.fullmatch(r'theory-\d+', theory_id or ''):
-            raise RuntimeError('Finalized compilation did not update the sender read-back for ' + item['id'])
+            article = item.get('sourceArticle', 'Scrubs (2026 TV series)')
+            method, args = 'compile_from_article', [item['theory'], item['show'], int(item['expirySeason']), article]
+        receipt = write_tx(c, p, 'compile-' + item['id'], contract=address(p, 'TheoryBoard'),
+                           method=method, args=args, heavy=True, wait_seconds=120)
+        theory_id = returned_id(receipt, r'theory-\d+')
         result = read(c, address(p, 'TheoryBoard'), 'get_theory', [theory_id])
     expected_status = item.get('expectedStatus', 'ACTIVE')
     if result.get('status') != expected_status or bool(result.get('accepted')) != (expected_status == 'ACTIVE'):
@@ -411,7 +426,10 @@ def compile_case(c, p, item, historical=True):
     item['theoryId'] = theory_id
     item['compiled'] = result.get('spec')
     item['status'] = result.get('status')
+    item.pop('failure', None)
     p['caseRuns'][item['id']].update({'status': 'COMPILED', 'theoryId': theory_id})
+    for field in ('reason', 'pendingTransactions'):
+        p['caseRuns'][item['id']].pop(field, None)
     save(p)
     return result
 
@@ -445,10 +463,10 @@ def stake(c, p, item, plan):
     row = deposits[label]
     ticket = row.get('ticket')
     if not ticket:
-        write_tx(c, p, 'prepare-' + case_id + '-' + role + '-s' + str(plan['episode']),
-                 contract=pool_address, method='prepare_stake',
-                 args=[theory_id, int(plan['sideIndex']), amount], signer_index=0 if role == 'primary' else 1)
-        ticket = read(c, pool_address, 'get_latest_ticket', [account.address.lower()])
+        receipt = write_tx(c, p, 'prepare-' + case_id + '-' + role + '-s' + str(plan['episode']),
+                           contract=pool_address, method='prepare_stake',
+                           args=[theory_id, int(plan['sideIndex']), amount], signer_index=0 if role == 'primary' else 1)
+        ticket = returned_id(receipt, r'theory-ticket-\d+')
         ticket_data = read(c, pool_address, 'get_ticket', [ticket])
         if ticket_data.get('theory') != theory_id or ticket_data.get('wallet') != account.address.lower() or int(ticket_data.get('amount', -1)) != amount or int(ticket_data.get('side', -1)) != int(plan['sideIndex']):
             raise RuntimeError('Finalized ticket does not match the requested wallet, episode, side, and amount.')
@@ -783,12 +801,12 @@ def preflight(c, p):
 
 def main():
     stage = sys.argv[1] if len(sys.argv) > 1 else 'all'
-    if stage not in ('preflight', 'deploy', 'cases', 'live', 'all'):
-        raise SystemExit('Usage: python scripts/theories.py [preflight|deploy|cases|live|all]')
+    if stage not in ('preflight', 'canary', 'deploy', 'cases', 'live', 'all'):
+        raise SystemExit('Usage: python scripts/theories.py [preflight|canary|deploy|cases|live|all]')
     if not os.environ.get('PLOT_ARMOR_THEORY_PRIMARY_PRIVATE_KEY') or not os.environ.get('PLOT_ARMOR_THEORY_LATE_PRIVATE_KEY'):
         raise SystemExit('Set both dedicated signer keys in ignored .env. Key values are never printed.')
     p = load_proof()
-    if stage in ('deploy', 'all'):
+    if stage in ('canary', 'deploy', 'all'):
         prepare_redeployment(p)
     primary, late = account_for('primary'), account_for('late')
     if primary.address.lower() == late.address.lower():
@@ -796,6 +814,10 @@ def main():
     c = client(0)
     if stage == 'preflight':
         preflight(c, p)
+        return
+    if stage == 'canary':
+        deploy(c, p, only_board=True)
+        compile_live(c, p)
         return
     if stage in ('deploy', 'all'):
         deploy(c, p)

@@ -440,6 +440,36 @@ def test_compile_validators_check_the_proposal_and_exact_schedule(board_module, 
     assert len(reviews) == 2
 
 
+def test_named_schedule_validates_vague_rejection_without_discovery(board_module, monkeypatch):
+    as_of = int(datetime(2016, 6, 6, 12, tzinfo=timezone.utc).timestamp())
+    article = 'Game of Thrones season 6'
+    snapshot = {'article': article, 'revision': 123, 'url': 'https://en.wikipedia.org/w/index.php?oldid=123',
+                'text': episode_list(), 'digest': 'a' * 64}
+    seen = []
+
+    def fetch(title, cutoff):
+        assert (title, cutoff) == (article, as_of)
+        seen.append(title)
+        return dict(snapshot)
+
+    def no_search(*_args, **_kwargs):
+        raise AssertionError('The named path must not call the Wikipedia search endpoint')
+
+    def model(prompt, response_format):
+        if prompt.startswith('PLOT_ARMOR_THEORY_COMPILE.'):
+            return {'accepted': False, 'reason': 'The claim is vague.', 'proposition': ''}
+        return {'valid': 'The claim is vague.' in prompt}
+
+    monkeypatch.setattr(board_module, 'wiki_get', no_search)
+    monkeypatch.setattr(board_module, 'validation_snapshot', fetch)
+    monkeypatch.setattr(board_module.gl.nondet, 'exec_prompt', model)
+    args = ('Something big happens', 'Game of Thrones', 6, as_of, True, article)
+    result = board_module.compile_judgment(*args)
+    assert not result['accepted']
+    assert board_module.verify_compilation(result, *args)
+    assert seen == [article, article]
+
+
 def test_revision_search_skips_empty_and_rescheduled_rows(direct_vm, direct_deploy, monkeypatch):
     direct_vm._chain_id = 61999
     direct_deploy('contracts/theory_resolver.py', A)
