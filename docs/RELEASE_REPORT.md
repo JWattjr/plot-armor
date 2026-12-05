@@ -9,7 +9,7 @@ Contract source commit: bcc54890e5bdedc6274245aacc935f7114012089. Recorded marke
 
 The app and runner supply explicit Wikipedia article and revision pins. The Board and Resolver normally make one request per participant and verify the full revision digest for consensus. The Resolver judges one matching non-empty summary. A pinned empty summary leaves the episode pending, including after the seven-day evidence window. The linked Pools requires a finalized terminal Resolver result before settlement. Earlier deployments and failed receipts are retained under `supersededDeployments` in the [Proof manifest](../deploy/proof-theories.json).
 
-The zero-deposit Hound canary failed. StudioNet exhausted 3 recovery cycles. The runner stopped before any other case or deposit. The leader returned successfully. The receipt contains zero recorded votes and no validator stdout. The raw receipt is archived in the [Proof manifest](../deploy/proof-theories.json).
+The original zero-deposit Hound canary failed. StudioNet exhausted 3 recovery cycles. The first run stopped before any other case or deposit. The leader returned successfully. The receipt contains zero recorded votes and no validator stdout. The raw receipt is archived in the [Proof manifest](../deploy/proof-theories.json).
 
 | Contract | StudioNet address (61999) | Finalized deployment |
 |---|---|---|
@@ -20,7 +20,7 @@ The zero-deposit Hound canary failed. StudioNet exhausted 3 recovery cycles. The
 
 | Case | Recorded state | Receipt |
 |---|---|---|
-| The Clegane showdown | FAILED · Transaction compile-hound-cleganebowl ended with CANCELED / NO_MAJORITY. max_recovery_cycles_exceeded | `0x0af882cd8b06d2064b8836b3a08da7c0e16d113802d7c82900256bd885df4f73` (canceled) (CANCELED · NO_MAJORITY · votes unavailable) |
+| The Clegane showdown | FAILED · Finalized MAJORITY_DISAGREE with a fail-closed contract validation error: [EXPECTED] invalid prior evidence schema. No theory state was read back; this case was not retried. | `0x0af882cd8b06d2064b8836b3a08da7c0e16d113802d7c82900256bd885df4f73` (canceled) (CANCELED · NO_MAJORITY · votes unavailable)<br>[0xc4fca09cc26a346c678bd15f65fc6a5463a239612f2d7c01f231bae83d9ae775](https://explorer-studio.genlayer.com/tx/0xc4fca09cc26a346c678bd15f65fc6a5463a239612f2d7c01f231bae83d9ae775) (FINALIZED · MAJORITY_DISAGREE · 2 idle, 3 disagree) |
 | Jon Snow’s lineage | NOT_RUN | — |
 | Who kills the Night King? | NOT_RUN | — |
 | A finale mystery | NOT_RUN | — |
@@ -144,3 +144,51 @@ The Fan Theories case table records the extent of VOID/refund proof. The War mar
 ## Release status
 
 The original release includes the verified PlotPools 2 GEN PAID claim. The [milestone draft](submission/milestone-v1.json) lists the Fan Theories results and separate contract evidence. The Portal was left untouched.
+
+## Fan Theories fee diagnostic, 5 December 2026
+
+**Contracts deployed, live judgments not proven.** The two archived sends used the same fee distribution and policy. The StudioNet round moved to `REVEALING` sooner for Hound and recorded zero votes. The comparison did not meet the condition for a resend. Fan Theories completion remained **0/9 (0%)**, with **0/1,000 wei** deposited.
+
+| Measurement | Jon compile `0x0050b704…` | Hound compile `0x0af882cd…` |
+|---|---:|---:|
+| Fee value sent (wei) | 7,885,200,000,033,000 | 7,885,200,000,033,000 |
+| Original Python estimator `feeValue` (wei, reconstructed and reproduced on 5 Dec) | 788,520,000,003,300 | 788,520,000,003,300 |
+| `genlayer-js` 2.0.0 `estimateTransactionFees` (wei, read-only quote on 5 Dec) | 788,520,000,007,764 | 788,520,000,007,764 |
+| Required fee recorded at submission (wei) | 788,520,000,007,764 | 788,520,000,007,764 |
+| Execution budget per round (wei) | 788,520,000,000,000 | 788,520,000,000,000 |
+| Allocated propose / commit time units (`leaderTimeunitsAllocation` / `validatorTimeunitsAllocation`) | 300 / 600 | 300 / 600 |
+| Propose min / max time units (archived fee policy snapshot) | 30 / 600 | 30 / 600 |
+| Commit min / max time units (archived fee policy snapshot) | 30 / 600 | 30 / 600 |
+| Inner GenVM calldata (decoded bytes) | 123 | 138 |
+| `COMMITTING` → `REVEALING` (monitoring timestamps) | 24.017 s | 6.574 s |
+| Votes committed / revealed | 5 / 5 | 0 / 0 |
+
+The Python quote is reconstructed from the archived send and its ten-times multiplier. The original runner did not journal its estimator response. Replaying the legacy Python fee options returned the reconstructed number, and a separate `genlayer-js` quote returned the required fee shown in both receipts. Both sends covered the required fee with the same headroom. Commit was already allocated the archived policy maximum. The local recipe is in `recusal/scripts/live_run.py`. In the installed JavaScript SDK, `estimateTransactionFees` takes fee and distribution options. The exact-call interface is `estimateTransactionFeesForWrite`, which takes `address`, `functionName`, `args`, `value` and the documented fee options.
+
+Hound's leader runtime was 2.968 s. The monitoring record gathered validation results at +6.516 s and entered `REVEALING` at +6.574 s. That interval was 17.444 s shorter than Jon’s. The recorded failure was `NO_MAJORITY` with `max_recovery_cycles_exceeded` after three recovery cycles. The receipt does not establish what ended the commit phase or why the finished runs produced no recorded votes.
+
+| Hound validator slot | `RUN_END` after `COMMITTING` | Recorded vote | Stdout in public receipt |
+|---|---:|---|---|
+| 0 | 2.773 s | None | Unavailable |
+| 1 | No `RUN_END` recorded | None | Unavailable |
+| 2 | 6.500 s | None | Unavailable |
+| 3 | No `RUN_END` recorded | None | Unavailable |
+| 4 | 5.730 s | None | Unavailable |
+
+| Attempt | Evidence | Recorded outcome |
+|---|---|---|
+| Jon compile | [Archived Jon receipt](../deploy/receipts/theories-prior-summary-gate-v1-compile-jon-parentage.json) | `0x0050b70428a124166044799205629da2dde40b3dff3ce61fcde3602f505bf608` · `FINALIZED / MAJORITY_DISAGREE` · 2 agree and 3 disagree in the vote map, including the leader's agree vote. All three dissenting validators logged that the Wikipedia snapshot was unavailable. |
+| Hound compile | [Archived Hound receipt](../deploy/receipts/theories-pinned-revisions-v1-compile-hound-cleganebowl.json) | `0x0af882cd8b06d2064b8836b3a08da7c0e16d113802d7c82900256bd885df4f73` · `CANCELED / NO_MAJORITY` · zero votes and no validator stdout published. |
+| Authorized plain Hound resend | [Archived resend receipt](../deploy/receipts/theories-pinned-revisions-v1-compile-hound-cleganebowl-resend.json) | `0xc4fca09cc26a346c678bd15f65fc6a5463a239612f2d7c01f231bae83d9ae775` · `FINALIZED / MAJORITY_DISAGREE` · 0 agree, 3 disagree, 2 idle. |
+
+### Hound resend validator breakdown
+
+The separately authorized resend used the same TheoryBoard, pinned Wikipedia revision `895769276`, calldata, and fee as the original Hound compile. Five votes were committed and revealed. The leader and both dissenting validators returned `[EXPECTED] invalid prior evidence schema`. Both idle validators recorded cancellation after quorum on stderr. The observed commit phase was 1.007 s. The compile produced no callback. The runner stopped at the gate with **0 of 9 cases completed and 0 of 1,000 wei deposited**.
+
+| Round slot | Address | Role | Vote | Stdout | Receipt result or stderr |
+|---|---|---|---|---|---|
+| 0 | `0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539` | Leader | Disagree | Empty | `[EXPECTED] invalid prior evidence schema` |
+| 1 | `0x6DC61b906F74F44612c5545b0b79486133B3556d` | Validator | Disagree | Empty | `[EXPECTED] invalid prior evidence schema` |
+| 2 | `0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F` | Validator | Idle | Empty | `Validator execution cancelled after quorum` |
+| 3 | `0x62718FbDf0509A398aA525C152D60c1F7A9d33D3` | Validator | Idle | Empty | `Validator execution cancelled after quorum` |
+| 4 | `0xee46B9Dc4c860149B1d140840284e5374854e746` | Validator | Disagree | Empty | `[EXPECTED] invalid prior evidence schema` |

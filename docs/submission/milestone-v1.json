@@ -6,10 +6,11 @@
     "chainId": 61999
   },
   "portalSubmitted": false,
+  "releaseStatus": "Contracts deployed, live judgments not proven.",
   "portalFields": {
-    "oneLiner": "Fan theories survive episode by episode while GenLayer checks evidence, guards spoilers, and settles BELIEVE/DOUBT pools.",
+    "oneLiner": "Plot Armor tracks fan theories episode by episode using pinned Wikipedia evidence and spoiler controls.",
     "description": "Plot Armor freezes an episode schedule from a pinned Wikipedia revision before a fan theory can take stakes. Each consensus participant normally fetches one revision and independently checks the schedule, proposition and already-aired summaries. After air, validators judge one matching episode with a non-empty summary. They agree on the evidence digests and verdict and check the leader’s quote against their own extraction. Revisions must fall within seven days after air. An empty summary leaves an episode pending. A fully judged range with no decisive result can VOID and refund stakes. Pools use deterministic accounting and verify native credit before marking a claim paid. Historical replays are labeled and have a cumulative 1,000-wei deposit cap.",
-    "expectedOutcome": "0/9 Fan Theories cases completed on StudioNet, with 0 verified native claims and 0/1000 wei deposited. The live card proofs are incomplete. ABC schedules Scrubs S2E10 for Dec 9. The historical VOID/refund case is unproven on StudioNet. The separate original PlotPools 2 GEN payout is verified."
+    "expectedOutcome": "Contracts deployed, live judgments not proven. 0/9 Fan Theories cases completed on StudioNet, with 0 verified native claims and 0/1000 wei deposited. The live card proofs are incomplete. ABC schedules Scrubs S2E10 for Dec 9. The historical VOID/refund case is unproven on StudioNet. The separate original PlotPools 2 GEN payout is verified."
   },
   "fieldLimits": {
     "oneLiner": 180,
@@ -84,7 +85,22 @@
       "status": "FAILED",
       "theoryId": null,
       "terminal": null,
-      "receipts": [],
+      "receipts": [
+        {
+          "label": "compile-hound-cleganebowl-resend",
+          "hash": "0xc4fca09cc26a346c678bd15f65fc6a5463a239612f2d7c01f231bae83d9ae775",
+          "url": "https://explorer-studio.genlayer.com/tx/0xc4fca09cc26a346c678bd15f65fc6a5463a239612f2d7c01f231bae83d9ae775",
+          "status": "FINALIZED",
+          "result": "MAJORITY_DISAGREE",
+          "votes": {
+            "0x62718FbDf0509A398aA525C152D60c1F7A9d33D3": "idle",
+            "0x6DC61b906F74F44612c5545b0b79486133B3556d": "disagree",
+            "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F": "idle",
+            "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539": "disagree",
+            "0xee46B9Dc4c860149B1d140840284e5374854e746": "disagree"
+          }
+        }
+      ],
       "failures": [
         {
           "label": "compile-hound-cleganebowl",
@@ -114,6 +130,139 @@
             "recoveryCycles": 3
           },
           "url": null
+        },
+        {
+          "label": "compile-hound-cleganebowl-resend",
+          "hash": "0xc4fca09cc26a346c678bd15f65fc6a5463a239612f2d7c01f231bae83d9ae775",
+          "state": "FINALIZED_ERROR",
+          "result": "MAJORITY_DISAGREE",
+          "leaderError": "[EXPECTED] invalid prior evidence schema",
+          "execution": "FINISHED_WITH_ERROR",
+          "receiptFile": "deploy/receipts/theories-pinned-revisions-v1-compile-hound-cleganebowl-resend.json",
+          "diagnostics": {
+            "status": "FINALIZED",
+            "result": "MAJORITY_DISAGREE",
+            "execution": "FINISHED_WITH_ERROR",
+            "reason": null,
+            "recoveryCycles": null,
+            "votes": {
+              "0x62718FbDf0509A398aA525C152D60c1F7A9d33D3": "idle",
+              "0x6DC61b906F74F44612c5545b0b79486133B3556d": "disagree",
+              "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F": "idle",
+              "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539": "disagree",
+              "0xee46B9Dc4c860149B1d140840284e5374854e746": "disagree"
+            },
+            "leader": [
+              {
+                "address": "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539",
+                "vote": null,
+                "execution": "ERROR",
+                "stdout": "",
+                "stderr": "",
+                "error": null
+              },
+              {
+                "address": "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539",
+                "vote": "disagree",
+                "execution": "ERROR",
+                "stdout": "",
+                "stderr": "",
+                "error": null
+              }
+            ],
+            "validators": [
+              {
+                "address": "0x6DC61b906F74F44612c5545b0b79486133B3556d",
+                "vote": "disagree",
+                "execution": "ERROR",
+                "stdout": "",
+                "stderr": "",
+                "error": null
+              },
+              {
+                "address": "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F",
+                "vote": "idle",
+                "execution": "ERROR",
+                "stdout": "",
+                "stderr": "Validator execution cancelled after quorum",
+                "error": null
+              },
+              {
+                "address": "0x62718FbDf0509A398aA525C152D60c1F7A9d33D3",
+                "vote": "idle",
+                "execution": "ERROR",
+                "stdout": "",
+                "stderr": "Validator execution cancelled after quorum",
+                "error": null
+              },
+              {
+                "address": "0xee46B9Dc4c860149B1d140840284e5374854e746",
+                "vote": "disagree",
+                "execution": "ERROR",
+                "stdout": "",
+                "stderr": "",
+                "error": null
+              }
+            ],
+            "rounds": [
+              {
+                "round": "Undetermined",
+                "leader": [
+                  {
+                    "address": "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539",
+                    "vote": null,
+                    "execution": "ERROR",
+                    "stdout": "",
+                    "stderr": "",
+                    "error": null
+                  },
+                  {
+                    "address": "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539",
+                    "vote": "disagree",
+                    "execution": "ERROR",
+                    "stdout": "",
+                    "stderr": "",
+                    "error": null
+                  }
+                ],
+                "validators": [
+                  {
+                    "address": "0x6DC61b906F74F44612c5545b0b79486133B3556d",
+                    "vote": "disagree",
+                    "execution": "ERROR",
+                    "stdout": "",
+                    "stderr": "",
+                    "error": null
+                  },
+                  {
+                    "address": "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F",
+                    "vote": "idle",
+                    "execution": "ERROR",
+                    "stdout": "",
+                    "stderr": "Validator execution cancelled after quorum",
+                    "error": null
+                  },
+                  {
+                    "address": "0x62718FbDf0509A398aA525C152D60c1F7A9d33D3",
+                    "vote": "idle",
+                    "execution": "ERROR",
+                    "stdout": "",
+                    "stderr": "Validator execution cancelled after quorum",
+                    "error": null
+                  },
+                  {
+                    "address": "0xee46B9Dc4c860149B1d140840284e5374854e746",
+                    "vote": "disagree",
+                    "execution": "ERROR",
+                    "stdout": "",
+                    "stderr": "",
+                    "error": null
+                  }
+                ]
+              }
+            ]
+          },
+          "url": "https://explorer-studio.genlayer.com/tx/0xc4fca09cc26a346c678bd15f65fc6a5463a239612f2d7c01f231bae83d9ae775"
         }
       ]
     },
@@ -201,6 +350,11 @@
       "label": "deploy-TheoristRecord",
       "hash": "0xec31adf435c9d3dfb273aa9411f5ef38ade8d088b5d7f11dd8e73f6e029661a5",
       "url": "https://explorer-studio.genlayer.com/tx/0xec31adf435c9d3dfb273aa9411f5ef38ade8d088b5d7f11dd8e73f6e029661a5"
+    },
+    {
+      "label": "compile-hound-cleganebowl-resend",
+      "hash": "0xc4fca09cc26a346c678bd15f65fc6a5463a239612f2d7c01f231bae83d9ae775",
+      "url": "https://explorer-studio.genlayer.com/tx/0xc4fca09cc26a346c678bd15f65fc6a5463a239612f2d7c01f231bae83d9ae775"
     }
   ],
   "verificationCases": [
@@ -237,6 +391,138 @@
       "recoveryCycles": 3
     }
   },
+  "houndResend": {
+    "status": "FAILED",
+    "transactionLabel": "compile-hound-cleganebowl-resend",
+    "originalHash": "0x0af882cd8b06d2064b8836b3a08da7c0e16d113802d7c82900256bd885df4f73",
+    "sendStarted": true,
+    "reason": "Finalized MAJORITY_DISAGREE with a fail-closed contract validation error: [EXPECTED] invalid prior evidence schema. No theory state was read back; this case was not retried.",
+    "hash": "0xc4fca09cc26a346c678bd15f65fc6a5463a239612f2d7c01f231bae83d9ae775",
+    "receiptFile": "deploy/receipts/theories-pinned-revisions-v1-compile-hound-cleganebowl-resend.json",
+    "diagnostics": {
+      "status": "FINALIZED",
+      "result": "MAJORITY_DISAGREE",
+      "execution": "FINISHED_WITH_ERROR",
+      "reason": null,
+      "recoveryCycles": null,
+      "votes": {
+        "0x62718FbDf0509A398aA525C152D60c1F7A9d33D3": "idle",
+        "0x6DC61b906F74F44612c5545b0b79486133B3556d": "disagree",
+        "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F": "idle",
+        "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539": "disagree",
+        "0xee46B9Dc4c860149B1d140840284e5374854e746": "disagree"
+      },
+      "leader": [
+        {
+          "address": "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539",
+          "vote": null,
+          "execution": "ERROR",
+          "stdout": "",
+          "stderr": "",
+          "error": null
+        },
+        {
+          "address": "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539",
+          "vote": "disagree",
+          "execution": "ERROR",
+          "stdout": "",
+          "stderr": "",
+          "error": null
+        }
+      ],
+      "validators": [
+        {
+          "address": "0x6DC61b906F74F44612c5545b0b79486133B3556d",
+          "vote": "disagree",
+          "execution": "ERROR",
+          "stdout": "",
+          "stderr": "",
+          "error": null
+        },
+        {
+          "address": "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F",
+          "vote": "idle",
+          "execution": "ERROR",
+          "stdout": "",
+          "stderr": "Validator execution cancelled after quorum",
+          "error": null
+        },
+        {
+          "address": "0x62718FbDf0509A398aA525C152D60c1F7A9d33D3",
+          "vote": "idle",
+          "execution": "ERROR",
+          "stdout": "",
+          "stderr": "Validator execution cancelled after quorum",
+          "error": null
+        },
+        {
+          "address": "0xee46B9Dc4c860149B1d140840284e5374854e746",
+          "vote": "disagree",
+          "execution": "ERROR",
+          "stdout": "",
+          "stderr": "",
+          "error": null
+        }
+      ],
+      "rounds": [
+        {
+          "round": "Undetermined",
+          "leader": [
+            {
+              "address": "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539",
+              "vote": null,
+              "execution": "ERROR",
+              "stdout": "",
+              "stderr": "",
+              "error": null
+            },
+            {
+              "address": "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539",
+              "vote": "disagree",
+              "execution": "ERROR",
+              "stdout": "",
+              "stderr": "",
+              "error": null
+            }
+          ],
+          "validators": [
+            {
+              "address": "0x6DC61b906F74F44612c5545b0b79486133B3556d",
+              "vote": "disagree",
+              "execution": "ERROR",
+              "stdout": "",
+              "stderr": "",
+              "error": null
+            },
+            {
+              "address": "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F",
+              "vote": "idle",
+              "execution": "ERROR",
+              "stdout": "",
+              "stderr": "Validator execution cancelled after quorum",
+              "error": null
+            },
+            {
+              "address": "0x62718FbDf0509A398aA525C152D60c1F7A9d33D3",
+              "vote": "idle",
+              "execution": "ERROR",
+              "stdout": "",
+              "stderr": "Validator execution cancelled after quorum",
+              "error": null
+            },
+            {
+              "address": "0xee46B9Dc4c860149B1d140840284e5374854e746",
+              "vote": "disagree",
+              "execution": "ERROR",
+              "stdout": "",
+              "stderr": "",
+              "error": null
+            }
+          ]
+        }
+      ]
+    }
+  },
   "requestBudget": {
     "compileHealthy": 1,
     "resolveHealthy": 1,
@@ -270,36 +556,141 @@
     "hound-cleganebowl": {
       "status": "FAILED",
       "startedAt": "2026-12-04T21:35:20.659889+00:00",
-      "reason": "Transaction compile-hound-cleganebowl ended with CANCELED / NO_MAJORITY. max_recovery_cycles_exceeded",
+      "reason": "Finalized MAJORITY_DISAGREE with a fail-closed contract validation error: [EXPECTED] invalid prior evidence schema. No theory state was read back; this case was not retried.",
       "caseTransactions": {
-        "compile-hound-cleganebowl": "0x0af882cd8b06d2064b8836b3a08da7c0e16d113802d7c82900256bd885df4f73"
+        "compile-hound-cleganebowl": "0x0af882cd8b06d2064b8836b3a08da7c0e16d113802d7c82900256bd885df4f73",
+        "compile-hound-cleganebowl-resend": "0xc4fca09cc26a346c678bd15f65fc6a5463a239612f2d7c01f231bae83d9ae775"
       },
-      "failedAt": "2026-12-04T21:41:31.032150+00:00",
-      "failedTransaction": "compile-hound-cleganebowl",
-      "failedHash": "0x0af882cd8b06d2064b8836b3a08da7c0e16d113802d7c82900256bd885df4f73",
-      "result": "NO_MAJORITY",
-      "execution": "FINISHED_WITH_RETURN",
-      "receiptFile": "deploy/receipts/theories-pinned-revisions-v1-compile-hound-cleganebowl.json",
+      "failedAt": "2026-12-05T07:25:33.944177+00:00",
+      "failedTransaction": "compile-hound-cleganebowl-resend",
+      "failedHash": "0xc4fca09cc26a346c678bd15f65fc6a5463a239612f2d7c01f231bae83d9ae775",
+      "result": "MAJORITY_DISAGREE",
+      "execution": "FINISHED_WITH_ERROR",
+      "receiptFile": "deploy/receipts/theories-pinned-revisions-v1-compile-hound-cleganebowl-resend.json",
       "diagnostics": {
-        "status": "CANCELED",
-        "result": "NO_MAJORITY",
-        "execution": "FINISHED_WITH_RETURN",
-        "reason": "max_recovery_cycles_exceeded",
-        "votes": {},
+        "status": "FINALIZED",
+        "result": "MAJORITY_DISAGREE",
+        "execution": "FINISHED_WITH_ERROR",
+        "reason": null,
+        "recoveryCycles": null,
+        "votes": {
+          "0x62718FbDf0509A398aA525C152D60c1F7A9d33D3": "idle",
+          "0x6DC61b906F74F44612c5545b0b79486133B3556d": "disagree",
+          "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F": "idle",
+          "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539": "disagree",
+          "0xee46B9Dc4c860149B1d140840284e5374854e746": "disagree"
+        },
         "leader": [
           {
-            "address": "0xee46B9Dc4c860149B1d140840284e5374854e746",
+            "address": "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539",
             "vote": null,
-            "execution": "SUCCESS",
+            "execution": "ERROR",
+            "stdout": "",
+            "stderr": "",
+            "error": null
+          },
+          {
+            "address": "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539",
+            "vote": "disagree",
+            "execution": "ERROR",
             "stdout": "",
             "stderr": "",
             "error": null
           }
         ],
-        "validators": [],
-        "rounds": [],
-        "recoveryCycles": 3
-      }
+        "validators": [
+          {
+            "address": "0x6DC61b906F74F44612c5545b0b79486133B3556d",
+            "vote": "disagree",
+            "execution": "ERROR",
+            "stdout": "",
+            "stderr": "",
+            "error": null
+          },
+          {
+            "address": "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F",
+            "vote": "idle",
+            "execution": "ERROR",
+            "stdout": "",
+            "stderr": "Validator execution cancelled after quorum",
+            "error": null
+          },
+          {
+            "address": "0x62718FbDf0509A398aA525C152D60c1F7A9d33D3",
+            "vote": "idle",
+            "execution": "ERROR",
+            "stdout": "",
+            "stderr": "Validator execution cancelled after quorum",
+            "error": null
+          },
+          {
+            "address": "0xee46B9Dc4c860149B1d140840284e5374854e746",
+            "vote": "disagree",
+            "execution": "ERROR",
+            "stdout": "",
+            "stderr": "",
+            "error": null
+          }
+        ],
+        "rounds": [
+          {
+            "round": "Undetermined",
+            "leader": [
+              {
+                "address": "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539",
+                "vote": null,
+                "execution": "ERROR",
+                "stdout": "",
+                "stderr": "",
+                "error": null
+              },
+              {
+                "address": "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539",
+                "vote": "disagree",
+                "execution": "ERROR",
+                "stdout": "",
+                "stderr": "",
+                "error": null
+              }
+            ],
+            "validators": [
+              {
+                "address": "0x6DC61b906F74F44612c5545b0b79486133B3556d",
+                "vote": "disagree",
+                "execution": "ERROR",
+                "stdout": "",
+                "stderr": "",
+                "error": null
+              },
+              {
+                "address": "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F",
+                "vote": "idle",
+                "execution": "ERROR",
+                "stdout": "",
+                "stderr": "Validator execution cancelled after quorum",
+                "error": null
+              },
+              {
+                "address": "0x62718FbDf0509A398aA525C152D60c1F7A9d33D3",
+                "vote": "idle",
+                "execution": "ERROR",
+                "stdout": "",
+                "stderr": "Validator execution cancelled after quorum",
+                "error": null
+              },
+              {
+                "address": "0xee46B9Dc4c860149B1d140840284e5374854e746",
+                "vote": "disagree",
+                "execution": "ERROR",
+                "stdout": "",
+                "stderr": "",
+                "error": null
+              }
+            ]
+          }
+        ]
+      },
+      "leaderError": "[EXPECTED] invalid prior evidence schema"
     }
   },
   "balances": [],

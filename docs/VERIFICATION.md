@@ -6,7 +6,7 @@
 
 The app and runner supply explicit Wikipedia article and revision pins. The Board and Resolver normally make one request per participant and verify the full revision digest for consensus. The Resolver judges one matching non-empty summary. A pinned empty summary leaves the episode pending, including after the seven-day evidence window. The linked Pools requires a finalized terminal Resolver result before settlement. Earlier deployments and failed receipts are retained under `supersededDeployments` in the [Proof manifest](../deploy/proof-theories.json).
 
-The zero-deposit Hound canary failed. StudioNet exhausted 3 recovery cycles. The runner stopped before any other case or deposit. The leader returned successfully. The receipt contains zero recorded votes and no validator stdout. The raw receipt is archived in the [Proof manifest](../deploy/proof-theories.json).
+The original zero-deposit Hound canary failed. StudioNet exhausted 3 recovery cycles. The first run stopped before any other case or deposit. The leader returned successfully. The receipt contains zero recorded votes and no validator stdout. The raw receipt is archived in the [Proof manifest](../deploy/proof-theories.json).
 
 | Contract | StudioNet address (61999) | Finalized deployment |
 |---|---|---|
@@ -17,7 +17,7 @@ The zero-deposit Hound canary failed. StudioNet exhausted 3 recovery cycles. The
 
 | Case | Recorded state | Receipt |
 |---|---|---|
-| The Clegane showdown | FAILED · Transaction compile-hound-cleganebowl ended with CANCELED / NO_MAJORITY. max_recovery_cycles_exceeded | `0x0af882cd8b06d2064b8836b3a08da7c0e16d113802d7c82900256bd885df4f73` (canceled) (CANCELED · NO_MAJORITY · votes unavailable) |
+| The Clegane showdown | FAILED · Finalized MAJORITY_DISAGREE with a fail-closed contract validation error: [EXPECTED] invalid prior evidence schema. No theory state was read back; this case was not retried. | `0x0af882cd8b06d2064b8836b3a08da7c0e16d113802d7c82900256bd885df4f73` (canceled) (CANCELED · NO_MAJORITY · votes unavailable)<br>[0xc4fca09cc26a346c678bd15f65fc6a5463a239612f2d7c01f231bae83d9ae775](https://explorer-studio.genlayer.com/tx/0xc4fca09cc26a346c678bd15f65fc6a5463a239612f2d7c01f231bae83d9ae775) (FINALIZED · MAJORITY_DISAGREE · 2 idle, 3 disagree) |
 | Jon Snow’s lineage | NOT_RUN | — |
 | Who kills the Night King? | NOT_RUN | — |
 | A finale mystery | NOT_RUN | — |

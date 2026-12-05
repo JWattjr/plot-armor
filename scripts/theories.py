@@ -120,11 +120,12 @@ def receipt_diagnostics(receipt):
     }
 
 
-def mark_case_problem(p, item, error):
+def mark_case_problem(p, item, error, attempt_label=None):
     case_id = item['id']
     reason = str(error)
     transactions = case_transaction_labels(p, case_id)
-    failed = [label for label in transactions if label in p.get('failedTransactions', {})]
+    failed = [label for label in transactions if label in p.get('failedTransactions', {})
+              and (attempt_label is None or label == attempt_label or label.startswith(attempt_label + '-child-'))]
     failure_details = {}
     if failed:
         label = failed[0]
@@ -296,7 +297,7 @@ def status_final(receipt):
 
 
 def write_tx(c, p, label, *, contract=None, method=None, args=None, value=0, code=None,
-             constructor_args=None, heavy=False, signer_index=0, wait_seconds=1800):
+             constructor_args=None, heavy=False, signer_index=0, wait_seconds=1800, original_fee=None):
     check_failure_lock(p, label)
     failures = p.setdefault('failedTransactions', {})
     if label in failures:
@@ -305,6 +306,11 @@ def write_tx(c, p, label, *, contract=None, method=None, args=None, value=0, cod
     tx_client = c if signer_index == 0 else client(signer_index)
     if label not in hashes:
         budget = fees(tx_client, heavy=heavy or code is not None or method in ('compile_from_article', 'rehearse_from_article', 'resolve_episode'))
+        if original_fee is not None:
+            if (budget['feeValue'], budget['distribution']) != original_fee:
+                raise RuntimeError('The current fee recipe does not reproduce the original Hound send.')
+            p['houndResend']['sendStarted'] = True
+            save(p)
         sent = tx_client.deploy_contract(code, args=constructor_args or [], fees=budget) if code is not None else tx_client.write_contract(
             contract, method, args=args or [], value=value, fees=budget)
         tx_hash = sent.hex() if hasattr(sent, 'hex') else str(sent)
@@ -313,6 +319,7 @@ def write_tx(c, p, label, *, contract=None, method=None, args=None, value=0, cod
         hashes[label] = tx_hash
         p.setdefault('transactionStates', {})[label] = 'SUBMITTED'
         save(p)  # durable before polling
+        print(label, tx_hash, 'SUBMITTED', flush=True)
     tx_hash = hashes[label]
     receipt_name = receipt_stem(label)
     try:
@@ -422,7 +429,7 @@ def returned_id(receipt, pattern):
     return value
 
 
-def compile_case(c, p, item, historical=True, wait_seconds=900):
+def compile_case(c, p, item, historical=True, wait_seconds=900, label=None, original_fee=None):
     if item.get('theoryId'):
         result = read(c, address(p, 'TheoryBoard'), 'get_theory', [item['theoryId']])
         theory_id = item['theoryId']
@@ -436,8 +443,9 @@ def compile_case(c, p, item, historical=True, wait_seconds=900):
             args.append(int(datetime.fromisoformat(item['asOfUtc']).timestamp()))
         args.extend([pin['article'], pin['preAirRevision']])
         method = 'rehearse_from_article' if historical else 'compile_from_article'
-        receipt = write_tx(c, p, 'compile-' + item['id'], contract=address(p, 'TheoryBoard'),
-                           method=method, args=args, heavy=True, wait_seconds=wait_seconds)
+        receipt = write_tx(c, p, label or 'compile-' + item['id'], contract=address(p, 'TheoryBoard'),
+                           method=method, args=args, heavy=True, wait_seconds=wait_seconds,
+                           original_fee=original_fee)
         theory_id = returned_id(receipt, r'theory-\d+')
         result = read(c, address(p, 'TheoryBoard'), 'get_theory', [theory_id])
     expected_status = item.get('expectedStatus', 'ACTIVE')
@@ -767,9 +775,53 @@ def run_canary(c, p):
     return gate['status'] == 'PASS'
 
 
-def replay_cases(c, p):
+def run_hound_resend(c, p):
+    item = next(row for row in p['cases'] if row['id'] == CASE_ORDER[0])
+    first = 'compile-' + item['id']
+    label = first + '-resend'
+    gate = p.setdefault('houndResend', {'status': 'PREPARING', 'transactionLabel': label})
+    if gate['status'] in ('PASS', 'FAILED'):
+        return gate['status'] == 'PASS'
+    if gate.get('sendStarted') and label not in p['transactions']:
+        gate.update({'status': 'FAILED', 'reason': 'Send started without a recorded hash. Broadcast is not repeated.'})
+        save(p)
+        return False
+    original = json.loads((ROOT / p['receiptFiles'][first]).read_text(encoding='utf8'))
+    data = original['data']
+    pin = PINS[item['id']]
+    expected_call = {'method': 'rehearse_from_article', 'args': [item['theory'], item['show'],
+                     int(item['expirySeason']), int(datetime.fromisoformat(item['asOfUtc']).timestamp()),
+                     pin['article'], pin['preAirRevision']]}
+    if (original['status'] != 'CANCELED' or int(original['value']) != 0
+            or original['to_address'].lower() != address(p, 'TheoryBoard').lower()
+            or original['from_address'].lower() != account_for('primary').address.lower()
+            or calldata.decode(base64.b64decode(data['calldata'])) != expected_call):
+        raise RuntimeError('The archived Hound call does not match this resend.')
+    gate['originalHash'] = original['hash']
+    p['caseRuns'][item['id']]['status'] = 'RUNNING'
+    update_case_completion(p)
+    try:
+        compile_case(c, p, item, label=label, original_fee=(data['fee_value'], data['fees_distribution']))
+        receipt = json.loads((ROOT / p['receiptFiles'][label]).read_text(encoding='utf8'))
+        if not status_final(receipt) or not successful(receipt) or receipt.get('result_name') != 'MAJORITY_AGREE':
+            raise RuntimeError('The Hound resend did not finalize with majority agreement.')
+        gate['status'] = 'PASS'
+    except Exception as error:
+        gate['status'] = mark_case_problem(p, item, error, attempt_label=label)
+        gate['reason'] = p['caseRuns'][item['id']]['reason']
+    gate['hash'] = p['transactions'].get(label)
+    if receipt_file := p['receiptFiles'].get(label):
+        gate['receiptFile'] = receipt_file
+        receipt = json.loads((ROOT / receipt_file).read_text(encoding='utf8'))
+        gate['diagnostics'] = receipt_diagnostics(receipt)
+    update_case_completion(p)
+    print('HOUND_RESEND', json.dumps(gate, ensure_ascii=False), flush=True)
+    return gate['status'] == 'PASS'
+
+
+def replay_cases(c, p, case_order=CASE_ORDER):
     cases = {item['id']: item for item in p['cases']}
-    for case_id in CASE_ORDER:
+    for case_id in case_order:
         item = cases[case_id]
         state = p['caseRuns'].get(case_id, {}).get('status')
         if state in ('FAILED', 'COMPLETE'):
@@ -821,11 +873,13 @@ def update_case_completion(p):
     save(p)
 
 
-def compile_live(c, p, wait_seconds=900):
+def compile_live(c, p, wait_seconds=900, scrubs_only=False):
     live = p.get('liveCases', [])
     if len(live) not in (1, 2):
         raise RuntimeError('Configure one or two official-schedule live theory cases.')
     for item in sorted(live, key=lambda case: case['id'] == 'abbott-parents'):
+        if scrubs_only and item['id'] != 'scrubs-my-wonderful-life':
+            continue
         if p.get('caseRuns', {}).get(item['id'], {}).get('status') in ('FAILED', 'COMPLETE'):
             print('CASE_SKIPPED_FAILED', item['id'], 'saved failure is not retried', flush=True)
             continue
@@ -864,8 +918,8 @@ def preflight(c, p):
 
 def main():
     stage = sys.argv[1] if len(sys.argv) > 1 else 'all'
-    if stage not in ('preflight', 'all'):
-        raise SystemExit('Usage: python scripts/theories.py [preflight|all]')
+    if stage not in ('preflight', 'all', 'wrap-up'):
+        raise SystemExit('Usage: python scripts/theories.py [preflight|all|wrap-up]')
     if not os.environ.get('PLOT_ARMOR_THEORY_PRIMARY_PRIVATE_KEY') or not os.environ.get('PLOT_ARMOR_THEORY_LATE_PRIVATE_KEY'):
         raise SystemExit('Set both dedicated signer keys in ignored .env. Key values are never printed.')
     p = load_proof()
@@ -875,6 +929,15 @@ def main():
     c = client(0)
     if stage == 'preflight':
         preflight(c, p)
+        return
+    if stage == 'wrap-up':
+        if p.get('deploymentSet') != DEPLOYMENT_SET or any(not address(p, name) for name in NAMES):
+            raise RuntimeError('The original linked contracts must be present for the Hound resend.')
+        if not run_hound_resend(c, p):
+            raise SystemExit('Hound resend gate did not pass. No other case was attempted.')
+        if not replay_cases(c, p, CASE_ORDER[1:]):
+            raise SystemExit('Saved a pending transaction. Resume its hash with the same command.')
+        compile_live(c, p, scrubs_only=True)
         return
     prepare_redeployment(p)
     deploy(c, p)

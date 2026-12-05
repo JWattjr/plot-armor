@@ -165,6 +165,7 @@ export default function FanTheories({proof,manifest:initial,account,connect,act,
  return <section className="fan-theories" aria-label="Fan theories">
   <div className="page-heading"><div><h1>Fan theories.</h1></div><span className="recorded">STUDIONET · 61999</span></div>
   <p className="theory-intro">A theory can survive episode after episode. Validators read a frozen Wikipedia revision, then the receipts tell you when the plot finally answers.</p>
+  {boardReady&&manifest.caseCompletion?.completed===0&&<p><strong>Contracts deployed, live judgments not proven.</strong></p>}
   {manifest.caseCompletion&&<p className="muted small">{manifest.caseCompletion.completed} of {manifest.caseCompletion.total} milestone proof cases complete.</p>}
   {error&&<div role="alert" className="error"><span>{error}</span><button aria-label="Dismiss error" onClick={()=>setError('')}>×</button></div>}
   <div className="theory-workbench">

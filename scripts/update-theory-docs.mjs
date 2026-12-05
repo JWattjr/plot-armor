@@ -12,7 +12,7 @@ const cell=value=>String(value??'').replaceAll('|','\\|').replaceAll('\n',' ');
 const hound=proof.cases.find(item=>item.id==='hound-cleganebowl');
 const cases=[hound,...proof.cases.filter(item=>item!==hound),...proof.verificationCases,...proof.liveCases];
 const parentReceipts=id=>Object.keys(proof.transactions).filter(label=>
- (label==='compile-'+id||label.startsWith('resolve-'+id+'-'))&&!label.includes('-child-'));
+ (label==='compile-'+id||label==='compile-'+id+'-resend'||label.startsWith('resolve-'+id+'-'))&&!label.includes('-child-'));
 const votes=label=>{
  const path=proof.receiptFiles?.[label];
  if(!path)return '';
@@ -26,7 +26,7 @@ const publicProof='[Proof manifest](../deploy/proof-theories.json)';
 const summary=`**${proof.caseCompletion.completed}/${proof.caseCompletion.total} cases completed (${proof.caseCompletion.percent}%).** The run deposited **${proof.depositsUsedWei}/${proof.depositCapWei} wei** and has **${proof.depositsReservedWei??'0'} wei** reserved.`;
 const canary=proof.canary?.diagnostics;
 const failureNote=proof.canary?.status==='FAILED'?[
- `The zero-deposit Hound canary failed. ${canary?.reason==='max_recovery_cycles_exceeded'?`StudioNet exhausted ${canary.recoveryCycles??'its'} recovery cycles. `:''}The runner stopped before any other case or deposit.`,
+ `The original zero-deposit Hound canary failed. ${canary?.reason==='max_recovery_cycles_exceeded'?`StudioNet exhausted ${canary.recoveryCycles??'its'} recovery cycles. `:''}The first run stopped before any other case or deposit.`,
  ...(canary?.execution==='FINISHED_WITH_RETURN'&&canary.leader?.some(row=>row.execution==='SUCCESS')?['The leader returned successfully.']:[]),
  ...(!canary?.validators?.length&&!canary?.rounds?.length?['The receipt contains zero recorded votes and no validator stdout.']:[]),
  'The raw receipt is archived in the '+publicProof+'.',

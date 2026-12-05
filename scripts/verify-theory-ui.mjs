@@ -15,11 +15,13 @@ try{
  assert.equal(manifestResponse.status(),200,'recorded proof API should be public');
  const {manifest}=await manifestResponse.json();
  const proof=JSON.parse(readFileSync(new URL('../deploy/proof-theories.json',import.meta.url),'utf8'));
- const hasReceipt=id=>proof.transactionStates['compile-'+id]?.startsWith('FINALIZED_');
+ const hasReceipt=id=>['compile-'+id,'compile-'+id+'-resend']
+  .some(label=>proof.transactionStates[label]?.startsWith('FINALIZED_'));
  assert.equal(manifest.contracts.TheoryBoard.address,proof.contracts.TheoryBoard.address);
  assert.deepEqual(manifest.caseCompletion,proof.caseCompletion);
  assert.equal('caseRuns' in manifest,false,'public proof should hide the complete rehearsal journal');
  assert.equal('canary' in manifest,false,'public proof should keep validator logs out of the spoiler-free payload');
+ assert.equal('houndResend' in manifest,false,'public proof should keep resend logs out of the public payload');
 
  const checkOverflow=async(label)=>{
   const metrics=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth}));
@@ -29,6 +31,8 @@ try{
  let response=await page.goto(baseUrl+'/theories?case=hound-cleganebowl',{waitUntil:'networkidle'});
  assert.equal(response?.status(),200,'direct historical case load should return HTTP 200');
  await page.getByRole('heading',{name:'Fan theories.',exact:true}).waitFor();
+ if(proof.caseCompletion.completed===0&&Object.values(proof.contracts).every(contract=>contract.address))
+  await page.getByText('Contracts deployed, live judgments not proven.',{exact:true}).waitFor();
  await checkOverflow('historical case');
  await page.getByRole('button',{name:'Reveal',exact:true}).click();
  const hound=proof.cases.find(item=>item.id==='hound-cleganebowl');
@@ -37,8 +41,9 @@ try{
   const houndReceipt=await page.locator('.theory-receipts a').first().getAttribute('href');
   assert.match(houndReceipt??'',/^https:\/\/explorer-studio\.genlayer\.com\/tx\/0x[\da-f]{64}$/i);
  }
- if(proof.transactionStates['compile-hound-cleganebowl']==='CANCELED'){
-  const hash=proof.transactions['compile-hound-cleganebowl'];
+ const failedHound=proof.caseRuns['hound-cleganebowl']?.failedTransaction;
+ if(proof.transactionStates[failedHound]==='CANCELED'&&!hasReceipt('hound-cleganebowl')){
+  const hash=proof.transactions[failedHound];
   await page.getByText(hash,{exact:true}).waitFor();
   assert.equal(await page.locator(`a[href$="/${hash}"]`).count(),0);
  }

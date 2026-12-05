@@ -9,9 +9,9 @@ const proof=JSON.parse(readFileSync('deploy/proof-theories.json','utf8')) as {
  caseCompletion?:{failed?:string[];notRun?:string[]};
  failedTransactions?:Record<string,{hash:string;state:string;result?:string;reason?:string}>;limitations?:Record<string,string>;compileBlockedReason?:string;
  depositCapWei?:string;depositsUsedWei?:string;balanceTable?:unknown[];supersededDeployments?:unknown[];sourceCommit?:string|null;
- canary?:unknown;requestBudget?:unknown;receiptFiles?:Record<string,string>;
+ canary?:unknown;houndResend?:unknown;requestBudget?:unknown;receiptFiles?:Record<string,string>;
 };
-const oneLiner='Fan theories survive episode by episode while GenLayer checks evidence, guards spoilers, and settles BELIEVE/DOUBT pools.';
+const oneLiner='Plot Armor tracks fan theories episode by episode using pinned Wikipedia evidence and spoiler controls.';
 const description='Plot Armor freezes an episode schedule from a pinned Wikipedia revision before a fan theory can take stakes. Each consensus participant normally fetches one revision and independently checks the schedule, proposition and already-aired summaries. After air, validators judge one matching episode with a non-empty summary. They agree on the evidence digests and verdict and check the leader’s quote against their own extraction. Revisions must fall within seven days after air. An empty summary leaves an episode pending. A fully judged range with no decisive result can VOID and refund stakes. Pools use deterministic accounting and verify native credit before marking a claim paid. Historical replays are labeled and have a cumulative 1,000-wei deposit cap.';
 const transactionLinks=(map:TransactionMap)=>Object.entries(map)
  .filter(([label])=>proof.transactionStates?.[label]?.startsWith('FINALIZED_'))
@@ -47,17 +47,22 @@ const completionTotal=historicalTotal+proof.liveCases.length;
 const completed=completedHistorical+completedLive;
 const paidClaims=Object.values(proof.caseRuns??{}).flatMap(run=>Object.values(run.claims??{})).filter(claim=>claim.status==='PAID').length;
 const activeLive=proof.liveCases.filter(item=>proof.caseRuns?.[String(item.id)]?.status==='COMPLETE');
+const liveJudgmentsProven=proof.liveCases.some(item=>['CONFIRMED','DEBUNKED'].includes(
+ String(proof.caseRuns?.[String(item.id)]?.terminal??item.status)));
+const releaseStatus=contracts.every(item=>Boolean(item.address))
+ ? liveJudgmentsProven?'Contracts deployed, live judgments proven.':'Contracts deployed, live judgments not proven.'
+ : 'Fan Theories deployment incomplete.';
 const live=activeLive.length?
  `${activeLive.map(item=>String(item.show)).join(' and ')} live theory proof is recorded. The air date and evidence deadline are shown on the card.`:
  'The live card proofs are incomplete. ABC schedules Scrubs S2E10 for Dec 9.';
 const refunds=proof.caseRuns?.['expiry-void-refund']?.status==='COMPLETE'?'Historical VOID/refund proof is recorded.':'The historical VOID/refund case is unproven on StudioNet.';
-const expectedOutcome=`${completed}/${completionTotal} Fan Theories cases completed on StudioNet, with ${paidClaims} verified native claims and ${proof.depositsUsedWei??'0'}/${proof.depositCapWei??'1000'} wei deposited. ${live} ${refunds} The separate original PlotPools 2 GEN payout is verified.`;
+const expectedOutcome=`${releaseStatus} ${completed}/${completionTotal} Fan Theories cases completed on StudioNet, with ${paidClaims} verified native claims and ${proof.depositsUsedWei??'0'}/${proof.depositCapWei??'1000'} wei deposited. ${live} ${refunds} The separate original PlotPools 2 GEN payout is verified.`;
 const contractEvidence=contracts.filter(item=>item.address&&item.explorer).map(item=>({
  type:'GenLayer Explorer Contract',label:String(item.name),url:String(item.explorer),
 }));
 const output={
  milestone:'Fan Theories v1',project:'Plot Armor',network:{name:'StudioNet',chainId:proof.chainId},
- portalSubmitted:false,
+ portalSubmitted:false,releaseStatus,
  portalFields:{oneLiner,description,expectedOutcome},
  fieldLimits:{oneLiner:180,description:1000,expectedOutcome:500},
  contracts,
@@ -68,7 +73,7 @@ const output={
   {contract:'TheoristRecord',judgment:'No model judgment. Deterministic points from finalized theory, resolution, and pool state.'},
  ],
  cases,transactions:transactionLinks(proof.transactions),verificationCases:proof.verificationCases??[],
- canary:proof.canary??null,requestBudget:proof.requestBudget??null,
+ canary:proof.canary??null,houndResend:proof.houndResend??null,requestBudget:proof.requestBudget??null,
  pendingTransactions:Object.entries(proof.transactions).filter(([label])=>proof.transactionStates?.[label]==='SUBMITTED')
   .map(([label,hash])=>({label,hash})),
  evidenceEntries:contractEvidence,

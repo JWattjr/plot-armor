@@ -322,9 +322,23 @@ def main():
             compile_receipt = raw_receipt(canary['compile']['hash'])
             need(receipt_success(compile_receipt) and compile_receipt.get('result_name') == 'MAJORITY_AGREE',
                  'Canary compile did not finalize with majority agreement')
-        else:
+        elif PROOF.get('houndResend', {}).get('status') != 'PASS':
             need(PROOF.get('depositsUsedWei', '0') == '0' and set(PROOF.get('caseRuns', {})) <= {'hound-cleganebowl'},
                  'Another Fan Theories case or deposit occurred behind a failed canary')
+
+    resend = PROOF.get('houndResend', {})
+    if resend.get('receiptFile'):
+        archived = json.loads((ROOT / resend['receiptFile']).read_text(encoding='utf8'))
+        current = rpc.provider.make_request('eth_getTransactionByHash', [resend['hash']])['result']
+        need(current and all(current.get(key) == archived.get(key) for key in ('hash', 'status', 'result_name')),
+             'Hound resend differs from the archived receipt')
+        original = json.loads((ROOT / PROOF['receiptFiles']['compile-hound-cleganebowl']).read_text(encoding='utf8'))
+        need(all(current['data'].get(key) == original['data'].get(key)
+                 for key in ('calldata', 'fee_value', 'fees_distribution', 'user_value')),
+             'The Hound resend did not preserve the original calldata, fees, and zero stake')
+        if resend['status'] == 'PASS':
+            need(receipt_success(current) and current.get('result_name') == 'MAJORITY_AGREE',
+                 'The Hound resend did not finalize with majority agreement')
 
     paid_claims = verify_cases(source_parser())
     board_ids = read('TheoryBoard', 'get_ids')
